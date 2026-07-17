@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { useLogin } from "@workspace/api-client-react";
+import { useLogin, getGetMeQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [_, setLocation] = useLocation();
   const loginMutation = useLogin();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -19,7 +21,10 @@ export default function Login() {
     loginMutation.mutate(
       { data: { username, password } },
       {
-        onSuccess: () => {
+        onSuccess: async () => {
+          // Refetch the current-user query so AuthContext gets the session
+          await queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
+          await queryClient.refetchQueries({ queryKey: getGetMeQueryKey() });
           setLocation("/");
         },
         onError: (err: any) => {

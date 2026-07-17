@@ -21,7 +21,13 @@ export default function Dashboard() {
     );
   }
 
-  if (!summary || !trend || !breakdown) return null;
+  if (!summary || !trend || !breakdown) {
+    return (
+      <div className="flex items-center justify-center h-64 text-muted-foreground">
+        Unable to load dashboard data. Please refresh.
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
