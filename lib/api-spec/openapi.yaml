@@ -3,13 +3,23 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Payment Gateway Merchant Portal API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: merchants
+    description: Merchant configuration
+  - name: terminals
+    description: Terminal configuration
+  - name: transactions
+    description: Transaction records and payout status
+  - name: dashboard
+    description: Dashboard summary data
 paths:
   /healthz:
     get:
@@ -24,6 +34,284 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login with credentials
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout current session
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /merchants:
+    get:
+      operationId: listMerchants
+      tags: [merchants]
+      summary: List merchants (backoffice sees all, merchant sees own)
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, inactive, suspended]
+      responses:
+        "200":
+          description: List of merchants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Merchant"
+
+  /merchants/{merchantId}:
+    get:
+      operationId: getMerchant
+      tags: [merchants]
+      summary: Get merchant by ID
+      parameters:
+        - name: merchantId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Merchant details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Merchant"
+        "404":
+          description: Merchant not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /terminals:
+    get:
+      operationId: listTerminals
+      tags: [terminals]
+      summary: List terminals, optionally filtered by merchant
+      parameters:
+        - name: merchantId
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [online, offline, maintenance]
+      responses:
+        "200":
+          description: List of terminals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Terminal"
+
+  /terminals/{terminalId}:
+    get:
+      operationId: getTerminal
+      tags: [terminals]
+      summary: Get terminal by ID
+      parameters:
+        - name: terminalId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Terminal details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Terminal"
+        "404":
+          description: Terminal not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /transactions:
+    get:
+      operationId: listTransactions
+      tags: [transactions]
+      summary: List transactions with optional filters
+      parameters:
+        - name: merchantId
+          in: query
+          schema:
+            type: string
+        - name: terminalId
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [approved, declined, pending, reversed]
+        - name: payoutStatus
+          in: query
+          schema:
+            type: string
+            enum: [pending, processing, paid, failed, on_hold]
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Paginated transactions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionPage"
+
+  /transactions/{transactionId}:
+    get:
+      operationId: getTransaction
+      tags: [transactions]
+      summary: Get transaction by ID
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Transaction details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "404":
+          description: Transaction not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get aggregated dashboard summary for current user
+      responses:
+        "200":
+          description: Dashboard summary data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/transaction-trend:
+    get:
+      operationId: getTransactionTrend
+      tags: [dashboard]
+      summary: Get daily transaction volume trend for last 30 days
+      responses:
+        "200":
+          description: Daily transaction trend
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrendDataPoint"
+
+  /dashboard/payout-breakdown:
+    get:
+      operationId: getPayoutBreakdown
+      tags: [dashboard]
+      summary: Get payout status breakdown counts
+      responses:
+        "200":
+          description: Payout status breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PayoutBreakdownItem"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +322,220 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    LoginInput:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    AuthUser:
+      type: object
+      required: [id, username, role, displayName]
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        role:
+          type: string
+          enum: [merchant, backoffice]
+        displayName:
+          type: string
+        merchantId:
+          type: ["string", "null"]
+
+    Merchant:
+      type: object
+      required: [id, name, mid, status, category, settlementCurrency, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        mid:
+          type: string
+          description: Merchant Identification Number
+        status:
+          type: string
+          enum: [active, inactive, suspended]
+        category:
+          type: string
+          description: Merchant category code description
+        contactEmail:
+          type: ["string", "null"]
+        contactPhone:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        settlementCurrency:
+          type: string
+        settlementAccountName:
+          type: ["string", "null"]
+        settlementAccountNumber:
+          type: ["string", "null"]
+        dailyTransactionLimit:
+          type: ["number", "null"]
+        monthlyTransactionLimit:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        terminalCount:
+          type: integer
+
+    Terminal:
+      type: object
+      required: [id, terminalId, merchantId, merchantName, model, status, createdAt]
+      properties:
+        id:
+          type: string
+        terminalId:
+          type: string
+          description: Terminal identification number (TID)
+        merchantId:
+          type: string
+        merchantName:
+          type: string
+        model:
+          type: string
+        serialNumber:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [online, offline, maintenance]
+        location:
+          type: ["string", "null"]
+        softwareVersion:
+          type: ["string", "null"]
+        lastSeenAt:
+          type: ["string", "null"]
+          format: date-time
+        supportedPaymentMethods:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    Transaction:
+      type: object
+      required: [id, referenceId, merchantId, merchantName, terminalId, amount, currency, status, payoutStatus, paymentMethod, createdAt]
+      properties:
+        id:
+          type: string
+        referenceId:
+          type: string
+        merchantId:
+          type: string
+        merchantName:
+          type: string
+        terminalId:
+          type: string
+        terminalTid:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        status:
+          type: string
+          enum: [approved, declined, pending, reversed]
+        payoutStatus:
+          type: string
+          enum: [pending, processing, paid, failed, on_hold]
+        paymentMethod:
+          type: string
+          enum: [card, mobile_money, bank_transfer, qr_code]
+        cardScheme:
+          type: ["string", "null"]
+        maskedPan:
+          type: ["string", "null"]
+        authCode:
+          type: ["string", "null"]
+        responseCode:
+          type: ["string", "null"]
+        payoutDate:
+          type: ["string", "null"]
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+
+    TransactionPage:
+      type: object
+      required: [data, total, page, pageSize]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+
+    DashboardSummary:
+      type: object
+      required: [totalTransactions, totalVolume, approvedCount, declinedCount, pendingPayouts, totalMerchants, activeTerminals]
+      properties:
+        totalTransactions:
+          type: integer
+        totalVolume:
+          type: number
+        approvedCount:
+          type: integer
+        declinedCount:
+          type: integer
+        pendingPayouts:
+          type: number
+        totalMerchants:
+          type: integer
+        activeTerminals:
+          type: integer
+        currency:
+          type: string
+
+    TrendDataPoint:
+      type: object
+      required: [date, count, volume]
+      properties:
+        date:
+          type: string
+          format: date
+        count:
+          type: integer
+        volume:
+          type: number
+
+    PayoutBreakdownItem:
+      type: object
+      required: [status, count, amount]
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+        amount:
+          type: number
