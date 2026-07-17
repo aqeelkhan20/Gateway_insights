@@ -4,7 +4,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLogout } from "@workspace/api-client-react";
 import { LayoutDashboard, Store, CreditCard, TerminalSquare, LogOut, Loader2, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CBQLogo } from "@/components/ui/CBQLogo";
 
 export function DashboardLayout({ children }: { children: ReactNode }) {
   const { user, isLoading: isAuthLoading } = useAuth();
@@ -20,9 +19,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!user) {
-    return null;
-  }
+  if (!user) return null;
 
   const handleLogout = () => {
     logoutMutation.mutate(undefined, {
@@ -38,7 +35,6 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
   if (user.role === "backoffice" || (user.role === "merchant" && !user.merchantId)) {
     navItems.splice(1, 0, { href: "/merchants", label: "Merchants", icon: Store });
   }
-
   navItems.push({ href: "/terminals", label: "Terminals", icon: TerminalSquare });
 
   const pageTitle =
@@ -47,12 +43,22 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
+
       {/* ── Sidebar ── */}
       <aside className="w-64 bg-sidebar text-sidebar-foreground border-r border-sidebar-border flex flex-col">
 
-        {/* Logo */}
-        <div className="h-20 flex items-center px-5 border-b border-sidebar-border">
-          <CBQLogo variant="full" className="w-44" light />
+        {/* Sidebar brand block — white mark + wordmark text */}
+        <div className="h-20 flex items-center gap-3 px-5 border-b border-sidebar-border">
+          <img
+            src="/cbq-logo-white-mark.png"
+            alt="Commercial Bank of Qatar"
+            className="h-10 w-10 object-contain"
+          />
+          <div className="flex flex-col leading-tight">
+            <span className="text-white font-bold text-sm tracking-wide">COMMERCIAL BANK</span>
+            <span className="text-white/50 text-[10px] font-light" style={{ fontFamily: "sans-serif" }}>البنك التجاري</span>
+            <span className="text-white/40 text-[9px] tracking-wider uppercase mt-0.5">Merchant Portal</span>
+          </div>
         </div>
 
         {/* Role badge */}
@@ -78,7 +84,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all duration-150 group",
+                  "flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all duration-150",
                   isActive
                     ? "bg-[#C8102E] text-white shadow-sm"
                     : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
@@ -95,7 +101,6 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
         {/* User footer */}
         <div className="px-4 py-4 border-t border-sidebar-border space-y-3">
           <div className="flex items-center gap-3 px-2">
-            {/* Avatar */}
             <div
               className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
               style={{ background: "#C8102E" }}
@@ -115,36 +120,36 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
             onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(200,16,46,0.15)")}
             onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
           >
-            {logoutMutation.isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <LogOut className="w-4 h-4" />
-            )}
+            {logoutMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
             Sign Out
           </button>
         </div>
       </aside>
 
-      {/* ── Main ── */}
+      {/* ── Main content ── */}
       <main className="flex-1 flex flex-col overflow-hidden">
-        {/* Top bar */}
-        <header className="h-16 border-b bg-white flex items-center justify-between px-8 shadow-sm z-10">
+
+        {/* ── Top header with full CBQ logo ── */}
+        <header className="h-16 border-b bg-white flex items-center justify-between px-6 shadow-sm z-10">
+          {/* Left: page title */}
           <div className="flex items-center gap-3">
-            {/* CBQ red accent bar */}
             <div className="w-1 h-6 rounded-full" style={{ background: "#C8102E" }} />
             <h1 className="text-lg font-semibold text-gray-900 tracking-tight">{pageTitle}</h1>
           </div>
+
+          {/* Right: CBQ logo + merchant ID */}
           <div className="flex items-center gap-4">
             {user.merchantId && (
               <div className="text-xs px-3 py-1.5 bg-muted rounded-md font-mono border border-border text-muted-foreground">
                 MID: {user.merchantId.substring(0, 8)}…
               </div>
             )}
-            <div className="text-xs text-muted-foreground hidden sm:block">
-              Commercial Bank of Qatar
-            </div>
-            {/* CBQ mini mark */}
-            <CBQLogo variant="mark" className="w-7 h-7 opacity-70" />
+            {/* Official CBQ logo in header */}
+            <img
+              src="/cbq-logo.jpg"
+              alt="Commercial Bank of Qatar"
+              className="h-9 object-contain"
+            />
           </div>
         </header>
 
