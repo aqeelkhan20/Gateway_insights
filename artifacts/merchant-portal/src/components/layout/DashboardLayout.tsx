@@ -2,8 +2,9 @@ import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLogout } from "@workspace/api-client-react";
-import { LayoutDashboard, Store, CreditCard, TerminalSquare, LogOut, Loader2 } from "lucide-react";
+import { LayoutDashboard, Store, CreditCard, TerminalSquare, LogOut, Loader2, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CBQLogo } from "@/components/ui/CBQLogo";
 
 export function DashboardLayout({ children }: { children: ReactNode }) {
   const { user, isLoading: isAuthLoading } = useAuth();
@@ -40,81 +41,115 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
 
   navItems.push({ href: "/terminals", label: "Terminals", icon: TerminalSquare });
 
+  const pageTitle =
+    navItems.find((i) => location === i.href || (i.href !== "/" && location.startsWith(i.href)))
+      ?.label || "Overview";
+
   return (
     <div className="flex min-h-screen bg-background text-foreground">
-      {/* Sidebar */}
+      {/* ── Sidebar ── */}
       <aside className="w-64 bg-sidebar text-sidebar-foreground border-r border-sidebar-border flex flex-col">
-        <div className="h-16 flex items-center px-6 border-b border-sidebar-border">
-          <div className="font-bold text-lg tracking-tight uppercase flex items-center gap-2">
-            <div className="w-6 h-6 bg-primary-foreground rounded-sm"></div>
-            PayGate Portal
-          </div>
-        </div>
-        
-        <div className="p-4 flex-1 flex flex-col gap-1">
-          <div className="mb-6 px-2 text-xs font-mono text-sidebar-foreground/50 uppercase tracking-wider">
-            {user.role} ENVIRONMENT
-          </div>
-          
-          <nav className="flex-1 space-y-1">
-            {navItems.map((item) => {
-              const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                    isActive 
-                      ? "bg-sidebar-accent text-sidebar-accent-foreground" 
-                      : "hover:bg-sidebar-accent/50 text-sidebar-foreground/80 hover:text-sidebar-foreground"
-                  )}
-                >
-                  <Icon className="w-4 h-4" />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+
+        {/* Logo */}
+        <div className="h-20 flex items-center px-5 border-b border-sidebar-border">
+          <CBQLogo variant="full" className="w-44" light />
         </div>
 
-        <div className="p-4 border-t border-sidebar-border">
-          <div className="flex items-center justify-between px-2 mb-4">
-            <div className="flex flex-col">
-              <span className="text-sm font-semibold">{user.displayName}</span>
-              <span className="text-xs text-sidebar-foreground/60">{user.username}</span>
+        {/* Role badge */}
+        <div className="px-5 py-3">
+          <span
+            className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full"
+            style={{ background: "rgba(200,16,46,0.18)", color: "#F87A8A" }}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-[#F87A8A] animate-pulse" />
+            {user.role === "backoffice" ? "Back Office" : "Merchant"}
+          </span>
+        </div>
+
+        {/* Nav */}
+        <nav className="flex-1 px-3 pb-4 space-y-0.5">
+          {navItems.map((item) => {
+            const isActive =
+              location === item.href ||
+              (item.href !== "/" && location.startsWith(item.href));
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all duration-150 group",
+                  isActive
+                    ? "bg-[#C8102E] text-white shadow-sm"
+                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                )}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="flex-1">{item.label}</span>
+                {isActive && <ChevronRight className="w-3 h-3 opacity-60" />}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* User footer */}
+        <div className="px-4 py-4 border-t border-sidebar-border space-y-3">
+          <div className="flex items-center gap-3 px-2">
+            {/* Avatar */}
+            <div
+              className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
+              style={{ background: "#C8102E" }}
+            >
+              {user.displayName?.charAt(0) ?? user.username.charAt(0).toUpperCase()}
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="text-sm font-semibold truncate">{user.displayName}</span>
+              <span className="text-xs text-sidebar-foreground/50 truncate">{user.username}</span>
             </div>
           </div>
           <button
             onClick={handleLogout}
             disabled={logoutMutation.isPending}
-            className="flex items-center gap-2 w-full px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 rounded-md transition-colors"
+            className="flex items-center gap-2 w-full px-3 py-2 text-sm font-medium rounded-md transition-colors"
+            style={{ color: "#F87A8A" }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(200,16,46,0.15)")}
+            onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
           >
-            {logoutMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
+            {logoutMutation.isPending ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <LogOut className="w-4 h-4" />
+            )}
             Sign Out
           </button>
         </div>
       </aside>
 
-      {/* Main Content */}
+      {/* ── Main ── */}
       <main className="flex-1 flex flex-col overflow-hidden">
-        <header className="h-16 border-b bg-card flex items-center justify-between px-8 shadow-sm z-10">
-          <h1 className="text-xl font-semibold tracking-tight">
-            {navItems.find(i => location === i.href || (i.href !== "/" && location.startsWith(i.href)))?.label || "Overview"}
-          </h1>
+        {/* Top bar */}
+        <header className="h-16 border-b bg-white flex items-center justify-between px-8 shadow-sm z-10">
+          <div className="flex items-center gap-3">
+            {/* CBQ red accent bar */}
+            <div className="w-1 h-6 rounded-full" style={{ background: "#C8102E" }} />
+            <h1 className="text-lg font-semibold text-gray-900 tracking-tight">{pageTitle}</h1>
+          </div>
           <div className="flex items-center gap-4">
             {user.merchantId && (
-              <div className="text-sm px-3 py-1 bg-muted rounded-md font-mono border">
-                MID: {user.merchantId.substring(0,8)}...
+              <div className="text-xs px-3 py-1.5 bg-muted rounded-md font-mono border border-border text-muted-foreground">
+                MID: {user.merchantId.substring(0, 8)}…
               </div>
             )}
+            <div className="text-xs text-muted-foreground hidden sm:block">
+              Commercial Bank of Qatar
+            </div>
+            {/* CBQ mini mark */}
+            <CBQLogo variant="mark" className="w-7 h-7 opacity-70" />
           </div>
         </header>
-        <div className="flex-1 overflow-auto p-8">
-          <div className="max-w-7xl mx-auto space-y-6">
-            {children}
-          </div>
+
+        <div className="flex-1 overflow-auto p-8 bg-background">
+          <div className="max-w-7xl mx-auto space-y-6">{children}</div>
         </div>
       </main>
     </div>
