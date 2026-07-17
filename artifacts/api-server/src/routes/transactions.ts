@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, transactionsTable, merchantsTable, terminalsTable } from "@workspace/db";
-import { eq, and, gte, lte, count, sql } from "drizzle-orm";
+import { eq, and, gte, lte, count, sql, inArray } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth";
 
 const router = Router();
@@ -32,7 +32,19 @@ router.get("/transactions", requireAuth, async (req, res) => {
     }
 
     if (terminalId) {
-      conditions.push(eq(transactionsTable.terminalId, terminalId));
+      // terminalId from the query param is the human-readable TID (e.g. "TID-APEX-001"),
+      // but transactionsTable.terminalId is a UUID FK — resolve it first.
+      const matchedTerminals = await db
+        .select({ id: terminalsTable.id })
+        .from(terminalsTable)
+        .where(eq(terminalsTable.terminalId, terminalId));
+      const terminalUuids = matchedTerminals.map((t) => t.id);
+      if (terminalUuids.length === 0) {
+        // No terminal matches — return empty result immediately
+        res.json({ data: [], total: 0, page: pageNum, pageSize: pageSizeNum });
+        return;
+      }
+      conditions.push(inArray(transactionsTable.terminalId, terminalUuids));
     }
 
     if (status && ["approved", "declined", "pending", "reversed"].includes(status)) {
