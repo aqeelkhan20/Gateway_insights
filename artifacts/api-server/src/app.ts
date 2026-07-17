@@ -11,6 +11,9 @@ const PgSession = ConnectPgSimple(session);
 
 const app: Express = express();
 
+// Trust Replit's reverse proxy so req.secure reflects the real protocol
+app.set("trust proxy", 1);
+
 app.use(
   pinoHttp({
     logger,
@@ -56,8 +59,8 @@ app.use(
     cookie: {
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
       httpOnly: true,
-      secure: false,
-      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
     },
   }),
 );
