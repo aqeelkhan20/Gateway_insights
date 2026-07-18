@@ -171,10 +171,11 @@ export default function Transactions() {
   const [pageSize, setPageSize] = useState<25 | 50 | 100>(50);
 
   // server-side filters
-  const [statusFilter,      setStatusFilter]      = useState<ListTransactionsStatus | "">(sp.get("status") as ListTransactionsStatus || "");
-  const [payoutFilter,      setPayoutFilter]      = useState<ListTransactionsPayoutStatus | "">(sp.get("payoutStatus") as ListTransactionsPayoutStatus || "");
-  const [merchantIdFilter,  setMerchantIdFilter]  = useState(sp.get("merchantId") || "");
-  const [terminalIdFilter,  setTerminalIdFilter]  = useState(sp.get("terminalId") || "");
+  const [statusFilter,        setStatusFilter]        = useState<ListTransactionsStatus | "">(sp.get("status") as ListTransactionsStatus || "");
+  const [payoutFilter,        setPayoutFilter]        = useState<ListTransactionsPayoutStatus | "">(sp.get("payoutStatus") as ListTransactionsPayoutStatus || "");
+  const [merchantIdFilter,    setMerchantIdFilter]    = useState(sp.get("merchantId") || "");
+  const [terminalIdFilter,    setTerminalIdFilter]    = useState(sp.get("terminalId") || "");
+  const [payoutRefFilter,     setPayoutRefFilter]     = useState(sp.get("payoutRef") || "");
   // date range — server-side (applied as WHERE conditions on all pages)
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo,   setDateTo]   = useState("");
@@ -198,12 +199,13 @@ export default function Transactions() {
   const apiParams = {
     page,
     pageSize,
-    status:       statusFilter    || undefined,
-    payoutStatus: payoutFilter    || undefined,
-    merchantId:   merchantIdFilter || undefined,
-    terminalId:   terminalIdFilter || undefined,
-    dateFrom:     dateFrom        || undefined,
-    dateTo:       dateTo          || undefined,
+    status:          statusFilter     || undefined,
+    payoutStatus:    payoutFilter     || undefined,
+    merchantId:      merchantIdFilter || undefined,
+    terminalId:      terminalIdFilter || undefined,
+    payoutReference: payoutRefFilter  || undefined,
+    dateFrom:        dateFrom         || undefined,
+    dateTo:          dateTo           || undefined,
   };
 
   const { data: txPage, isLoading, isPlaceholderData } = useListTransactions(
@@ -243,13 +245,14 @@ export default function Transactions() {
     setIsExporting(true);
     try {
       const serverParams = {
-        status:       statusFilter     || undefined,
-        payoutStatus: payoutFilter     || undefined,
-        merchantId:   merchantIdFilter || undefined,
-        terminalId:   terminalIdFilter || undefined,
-        dateFrom:     dateFrom         || undefined,
-        dateTo:       dateTo           || undefined,
-        pageSize:     100,
+        status:          statusFilter     || undefined,
+        payoutStatus:    payoutFilter     || undefined,
+        merchantId:      merchantIdFilter || undefined,
+        terminalId:      terminalIdFilter || undefined,
+        payoutReference: payoutRefFilter  || undefined,
+        dateFrom:        dateFrom         || undefined,
+        dateTo:          dateTo           || undefined,
+        pageSize:        100,
       };
 
       // Fetch page 1 to get total, then fetch remaining pages in parallel

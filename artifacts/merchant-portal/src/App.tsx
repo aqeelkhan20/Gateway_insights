@@ -19,6 +19,7 @@ import Terminals from '@/pages/Terminals';
 import TerminalDetail from '@/pages/TerminalDetail';
 import Transactions from '@/pages/Transactions';
 import TransactionDetail from '@/pages/TransactionDetail';
+import Payouts from '@/pages/Payouts';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -64,6 +65,7 @@ function Router() {
             <Route path="/terminals/:terminalId" component={() => <ProtectedRoute component={TerminalDetail} />} />
             <Route path="/transactions" component={() => <ProtectedRoute component={Transactions} />} />
             <Route path="/transactions/:transactionId" component={() => <ProtectedRoute component={TransactionDetail} />} />
+            <Route path="/payouts" component={() => <ProtectedRoute component={Payouts} />} />
             <Route component={NotFound} />
           </Switch>
         </DashboardLayout>

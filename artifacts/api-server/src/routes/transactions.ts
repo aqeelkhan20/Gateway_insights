@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, transactionsTable, merchantsTable, terminalsTable } from "@workspace/db";
-import { eq, and, gte, lte, count, sql, inArray } from "drizzle-orm";
+import { eq, and, gte, lte, count, sql, inArray, like } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth";
 import { getCustomerMerchantIds } from "../lib/customer-scope";
 
@@ -12,6 +12,7 @@ router.get("/transactions", requireAuth, async (req, res) => {
     terminalId,
     status,
     payoutStatus,
+    payoutReference,
     dateFrom,
     dateTo,
     page = "1",
@@ -59,6 +60,10 @@ router.get("/transactions", requireAuth, async (req, res) => {
       conditions.push(
         eq(transactionsTable.payoutStatus, payoutStatus as "pending" | "paid"),
       );
+    }
+
+    if (payoutReference) {
+      conditions.push(like(transactionsTable.payoutReference, `%${payoutReference}%`));
     }
 
     if (dateFrom) {

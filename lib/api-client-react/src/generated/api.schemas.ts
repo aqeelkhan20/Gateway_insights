@@ -260,6 +260,25 @@ export interface TransactionPage {
   pageSize: number;
 }
 
+export interface PayoutBatch {
+  payoutReference: string;
+  payoutDate: string;
+  merchantId: string;
+  merchantName: string;
+  transactionCount: number;
+  grossAmount: number;
+  commission: number;
+  netAmount: number;
+  currency: string;
+}
+
+export interface PayoutBatchPage {
+  data: PayoutBatch[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export interface DashboardSummary {
   totalTransactions: number;
   totalVolume: number;
@@ -325,6 +344,7 @@ merchantId?: string;
 terminalId?: string;
 status?: ListTransactionsStatus;
 payoutStatus?: ListTransactionsPayoutStatus;
+payoutReference?: string;
 dateFrom?: string;
 dateTo?: string;
 page?: number;
@@ -351,4 +371,10 @@ export const ListTransactionsPayoutStatus = {
   failed: 'failed',
   on_hold: 'on_hold',
 } as const;
+
+export type ListPayoutsParams = {
+merchantId?: string;
+page?: number;
+pageSize?: number;
+};
 

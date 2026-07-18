@@ -22,6 +22,8 @@ tags:
     description: Terminal configuration
   - name: transactions
     description: Transaction records and payout status
+  - name: payouts
+    description: Payout batch summaries
   - name: dashboard
     description: Dashboard summary data
 paths:
@@ -313,6 +315,10 @@ paths:
           schema:
             type: string
             enum: [pending, processing, paid, failed, on_hold]
+        - name: payoutReference
+          in: query
+          schema:
+            type: string
         - name: dateFrom
           in: query
           schema:
@@ -365,6 +371,34 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+
+  /payouts:
+    get:
+      operationId: listPayouts
+      tags: [payouts]
+      summary: List payout batches grouped by payout reference
+      parameters:
+        - name: merchantId
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 25
+      responses:
+        "200":
+          description: Paginated payout batches
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutBatchPage"
 
   /dashboard/summary:
     get:
@@ -705,6 +739,45 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Transaction"
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+
+    PayoutBatch:
+      type: object
+      required: [payoutReference, payoutDate, merchantId, merchantName, transactionCount, grossAmount, commission, netAmount, currency]
+      properties:
+        payoutReference:
+          type: string
+        payoutDate:
+          type: string
+          format: date
+        merchantId:
+          type: string
+        merchantName:
+          type: string
+        transactionCount:
+          type: integer
+        grossAmount:
+          type: number
+        commission:
+          type: number
+        netAmount:
+          type: number
+        currency:
+          type: string
+
+    PayoutBatchPage:
+      type: object
+      required: [data, total, page, pageSize]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PayoutBatch"
         total:
           type: integer
         page:

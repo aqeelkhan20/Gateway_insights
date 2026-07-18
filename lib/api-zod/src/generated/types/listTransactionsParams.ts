@@ -13,6 +13,7 @@ merchantId?: string;
 terminalId?: string;
 status?: ListTransactionsStatus;
 payoutStatus?: ListTransactionsPayoutStatus;
+payoutReference?: string;
 dateFrom?: Date;
 dateTo?: Date;
 page?: number;

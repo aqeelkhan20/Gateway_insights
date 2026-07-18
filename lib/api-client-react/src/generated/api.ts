@@ -31,11 +31,13 @@ import type {
   ListCustomersParams,
   ListFinancialAccountsParams,
   ListMerchantsParams,
+  ListPayoutsParams,
   ListTerminalsParams,
   ListTransactionsParams,
   LoginInput,
   Merchant,
   MessageResponse,
+  PayoutBatchPage,
   PayoutBreakdownItem,
   Terminal,
   Transaction,
@@ -1159,6 +1161,90 @@ export function useGetTransaction<TData = Awaited<ReturnType<typeof getTransacti
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetTransactionQueryOptions(transactionId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListPayoutsUrl = (params?: ListPayoutsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/payouts?${stringifiedParams}` : `/api/payouts`
+}
+
+/**
+ * @summary List payout batches grouped by payout reference
+ */
+export const listPayouts = async (params?: ListPayoutsParams, options?: RequestInit): Promise<PayoutBatchPage> => {
+
+  return customFetch<PayoutBatchPage>(getListPayoutsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPayoutsQueryKey = (params?: ListPayoutsParams,) => {
+    return [
+    `/api/payouts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListPayoutsQueryOptions = <TData = Awaited<ReturnType<typeof listPayouts>>, TError = ErrorType<unknown>>(params?: ListPayoutsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPayouts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPayoutsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPayouts>>> = ({ signal }) => listPayouts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPayouts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListPayoutsQueryResult = NonNullable<Awaited<ReturnType<typeof listPayouts>>>
+export type ListPayoutsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List payout batches grouped by payout reference
+ */
+
+export function useListPayouts<TData = Awaited<ReturnType<typeof listPayouts>>, TError = ErrorType<unknown>>(
+ params?: ListPayoutsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPayouts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListPayoutsQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

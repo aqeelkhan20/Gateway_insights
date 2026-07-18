@@ -5,7 +5,7 @@ import { useLogout } from "@workspace/api-client-react";
 import {
   LayoutDashboard, Store, CreditCard, TerminalSquare,
   LogOut, Loader2, ChevronRight, Building2, Landmark,
-  PanelLeftClose, PanelLeftOpen,
+  PanelLeftClose, PanelLeftOpen, Wallet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +53,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
     { href: "/merchants", label: "Merchants", icon: Store, roles: ["merchant", "backoffice", "customer"] },
     { href: "/terminals", label: "Terminals", icon: TerminalSquare, roles: ["merchant", "backoffice", "customer"] },
     { href: "/transactions", label: "Transactions", icon: CreditCard, roles: ["merchant", "backoffice", "customer"] },
+    { href: "/payouts",      label: "Payouts",      icon: Wallet,     roles: ["merchant", "backoffice", "customer"] },
   ].filter((item) => item.roles.includes(user.role));
 
   const pageTitle =

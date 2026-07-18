@@ -286,6 +286,7 @@ export const ListTransactionsQueryParams = zod.object({
   "terminalId": zod.coerce.string().optional(),
   "status": zod.enum(['approved', 'declined', 'pending', 'reversed']).optional(),
   "payoutStatus": zod.enum(['pending', 'processing', 'paid', 'failed', 'on_hold']).optional(),
+  "payoutReference": zod.coerce.string().optional(),
   "dateFrom": zod.date().optional(),
   "dateTo": zod.date().optional(),
   "page": zod.coerce.number().default(listTransactionsQueryPageDefault),
@@ -347,6 +348,36 @@ export const GetTransactionResponse = zod.object({
   "payoutReference": zod.string().nullish(),
   "payoutDate": zod.coerce.date().nullish(),
   "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List payout batches grouped by payout reference
+ */
+export const listPayoutsQueryPageDefault = 1;
+export const listPayoutsQueryPageSizeDefault = 25;
+
+export const ListPayoutsQueryParams = zod.object({
+  "merchantId": zod.coerce.string().optional(),
+  "page": zod.coerce.number().default(listPayoutsQueryPageDefault),
+  "pageSize": zod.coerce.number().default(listPayoutsQueryPageSizeDefault)
+})
+
+export const ListPayoutsResponse = zod.object({
+  "data": zod.array(zod.object({
+  "payoutReference": zod.string(),
+  "payoutDate": zod.coerce.date(),
+  "merchantId": zod.string(),
+  "merchantName": zod.string(),
+  "transactionCount": zod.number(),
+  "grossAmount": zod.number(),
+  "commission": zod.number(),
+  "netAmount": zod.number(),
+  "currency": zod.string()
+})),
+  "total": zod.number(),
+  "page": zod.number(),
+  "pageSize": zod.number()
 })
 
 
