@@ -1,4 +1,10 @@
 import { useState, useMemo } from "react";
+import visaLogo   from "@/assets/scheme-logos/visa.jpg";
+import masterLogo from "@/assets/scheme-logos/master.jpg";
+import amexLogo   from "@/assets/scheme-logos/amex.png";
+import cupLogo    from "@/assets/scheme-logos/cup.png";
+import himyanLogo from "@/assets/scheme-logos/himyan.png";
+import napsLogo   from "@/assets/scheme-logos/naps.png";
 import {
   useListTransactions,
   getListTransactionsQueryKey,
@@ -45,12 +51,12 @@ const METHOD_OPTS = [
 
 // ── Scheme logos — real image files served from /scheme-logos/ ────────────────
 const SCHEME_LOGO_SRC: Record<string, string> = {
-  VISA:   "/merchant-portal/scheme-logos/visa.jpg",
-  Master: "/merchant-portal/scheme-logos/master.jpg",
-  AMEX:   "/merchant-portal/scheme-logos/amex.png",
-  CUP:    "/merchant-portal/scheme-logos/cup.png",
-  Himyan: "/merchant-portal/scheme-logos/himyan.png",
-  NAPS:   "/merchant-portal/scheme-logos/naps.png",
+  VISA:   visaLogo,
+  Master: masterLogo,
+  AMEX:   amexLogo,
+  CUP:    cupLogo,
+  Himyan: himyanLogo,
+  NAPS:   napsLogo,
 };
 
 function SchemeLogo({ scheme }: { scheme: string | null }) {
