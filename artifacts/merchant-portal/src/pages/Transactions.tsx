@@ -43,116 +43,81 @@ const METHOD_OPTS = [
   { value: "manual_entry", label: "Manual Entry" },
 ];
 
-// ── Scheme logo SVGs ───────────────────────────────────────────────────────────
+// ── Scheme logo SVGs — compact, borderless, transparent background ─────────────
 function SchemeLogo({ scheme }: { scheme: string | null }) {
   if (!scheme) return <span className="text-muted-foreground text-xs opacity-40">—</span>;
 
   const logos: Record<string, React.ReactNode> = {
+    // VISA — classic navy italic wordmark, transparent bg
     VISA: (
-      <svg viewBox="0 0 58 36" width="52" height="32" aria-label="VISA">
-        <rect width="58" height="36" rx="5" fill="#fff" stroke="#d1d5db" strokeWidth="1"/>
-        <text
-          x="29" y="25"
-          textAnchor="middle"
-          fill="#1A1F71"
-          fontSize="20"
-          fontWeight="900"
-          fontStyle="italic"
-          fontFamily="'Times New Roman',Georgia,serif"
-          letterSpacing="-0.5"
-        >VISA</text>
+      <svg viewBox="0 0 48 20" width="44" height="18" aria-label="VISA">
+        <text x="1" y="17" fill="#1A1F71" fontSize="19" fontWeight="900"
+          fontStyle="italic" fontFamily="'Times New Roman',Georgia,serif" letterSpacing="-0.5">
+          VISA
+        </text>
       </svg>
     ),
 
+    // Mastercard — two overlapping circles, no text, no border
     Master: (
-      <svg viewBox="0 0 58 36" width="52" height="32" aria-label="Mastercard">
-        <rect width="58" height="36" rx="5" fill="#fff" stroke="#d1d5db" strokeWidth="1"/>
-        <circle cx="22" cy="18" r="11" fill="#EB001B"/>
-        <circle cx="36" cy="18" r="11" fill="#F79E1B"/>
-        {/* intersection approximated with semi-transparent orange overlay */}
-        <path
-          d="M29 8.6a11 11 0 0 1 0 18.8A11 11 0 0 1 29 8.6z"
-          fill="#FF5F00"
-        />
+      <svg viewBox="0 0 36 22" width="34" height="20" aria-label="Mastercard">
+        <circle cx="13" cy="11" r="11" fill="#EB001B"/>
+        <circle cx="23" cy="11" r="11" fill="#F79E1B" opacity="0.92"/>
       </svg>
     ),
 
+    // AMEX — brand blue bold text, transparent bg
     AMEX: (
-      <svg viewBox="0 0 58 36" width="52" height="32" aria-label="AMEX">
-        <rect width="58" height="36" rx="5" fill="#2E77BC"/>
-        <text
-          x="29" y="23"
-          textAnchor="middle"
-          fill="#fff"
-          fontSize="13"
-          fontWeight="800"
-          fontFamily="Arial,Helvetica,sans-serif"
-          letterSpacing="1.5"
-        >AMEX</text>
+      <svg viewBox="0 0 50 20" width="46" height="18" aria-label="American Express">
+        <text x="0" y="16" fill="#006FCF" fontSize="17" fontWeight="900"
+          fontFamily="Arial,Helvetica,sans-serif" letterSpacing="1.2">
+          AMEX
+        </text>
       </svg>
     ),
 
+    // CUP — UnionPay red/green stacked wordmark
     CUP: (
-      <svg viewBox="0 0 58 36" width="52" height="32" aria-label="UnionPay">
-        <rect width="58" height="36" rx="5" fill="#C0001D"/>
-        {/* white stripe accent */}
-        <rect x="38" y="0" width="20" height="36" rx="5" fill="#006633"/>
-        <rect x="38" y="0" width="4" height="36" fill="#C0001D"/>
-        <text
-          x="20" y="23"
-          textAnchor="middle"
-          fill="#fff"
-          fontSize="8"
-          fontWeight="700"
-          fontFamily="Arial,sans-serif"
-          letterSpacing="0"
-        >UnionPay</text>
+      <svg viewBox="0 0 46 22" width="42" height="20" aria-label="UnionPay">
+        <text x="0" y="11" fill="#C0001D" fontSize="11" fontWeight="800"
+          fontFamily="Arial,sans-serif" letterSpacing="0.3">
+          Union
+        </text>
+        <text x="0" y="21" fill="#006633" fontSize="11" fontWeight="800"
+          fontFamily="Arial,sans-serif" letterSpacing="0.3">
+          Pay
+        </text>
       </svg>
     ),
 
+    // Himyan — Qatar domestic scheme, maroon text with crescent dot
     Himyan: (
-      <svg viewBox="0 0 58 36" width="52" height="32" aria-label="Himyan">
-        {/* Himyan - Qatar national domestic card scheme */}
-        <rect width="58" height="36" rx="5" fill="#8B1A1A"/>
-        <rect x="0" y="24" width="58" height="12" rx="0" fill="#6B0F0F"/>
-        <rect x="0" y="30" width="58" height="6" rx="0" fill="#5A0D0D" style={{borderBottomLeftRadius:5, borderBottomRightRadius:5}}/>
-        {/* crescent-like accent */}
-        <circle cx="44" cy="14" r="7" fill="#C8102E"/>
-        <circle cx="46" cy="11" r="6" fill="#8B1A1A"/>
-        <text
-          x="24" y="21"
-          textAnchor="middle"
-          fill="#fff"
-          fontSize="9"
-          fontWeight="800"
-          fontFamily="Arial,sans-serif"
-          letterSpacing="0.3"
-        >HIMYAN</text>
+      <svg viewBox="0 0 62 20" width="58" height="18" aria-label="Himyan">
+        <circle cx="5" cy="10" r="4" fill="#C8102E"/>
+        <circle cx="6.5" cy="8" r="3.2" fill="#ffffff" opacity="0.9"/>
+        <text x="13" y="15" fill="#8B1A1A" fontSize="13" fontWeight="800"
+          fontFamily="Arial,sans-serif" letterSpacing="0.4">
+          HIMYAN
+        </text>
       </svg>
     ),
 
+    // NAPS — National payment scheme Qatar, navy + maroon accent
     NAPS: (
-      <svg viewBox="0 0 58 36" width="52" height="32" aria-label="NAPS">
-        {/* NAPS - National Payment System Qatar */}
-        <rect width="58" height="36" rx="5" fill="#1B3A6B"/>
-        <rect x="0" y="26" width="58" height="10" rx="0" fill="#122A52"/>
-        {/* Qatar flag-inspired accent strip */}
-        <rect x="0" y="0" width="10" height="36" rx="4" fill="#8D153A"/>
-        <text
-          x="33" y="22"
-          textAnchor="middle"
-          fill="#fff"
-          fontSize="12"
-          fontWeight="900"
-          fontFamily="Arial,sans-serif"
-          letterSpacing="1"
-        >NAPS</text>
+      <svg viewBox="0 0 44 20" width="40" height="18" aria-label="NAPS">
+        <rect x="0" y="2" width="3" height="16" rx="1.5" fill="#8D153A"/>
+        <text x="7" y="15" fill="#1B3A6B" fontSize="16" fontWeight="900"
+          fontFamily="Arial,sans-serif" letterSpacing="0.8">
+          NAPS
+        </text>
       </svg>
     ),
   };
 
-  return logos[scheme] ?? (
-    <span className="text-xs font-mono font-semibold">{scheme}</span>
+  return (
+    <span className="inline-flex items-center leading-none">
+      {logos[scheme] ?? <span className="text-xs font-mono font-semibold">{scheme}</span>}
+    </span>
   );
 }
 
