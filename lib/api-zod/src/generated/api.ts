@@ -359,6 +359,8 @@ export const listPayoutsQueryPageSizeDefault = 25;
 
 export const ListPayoutsQueryParams = zod.object({
   "merchantId": zod.coerce.string().optional(),
+  "dateFrom": zod.date().optional(),
+  "dateTo": zod.date().optional(),
   "page": zod.coerce.number().default(listPayoutsQueryPageDefault),
   "pageSize": zod.coerce.number().default(listPayoutsQueryPageSizeDefault)
 })

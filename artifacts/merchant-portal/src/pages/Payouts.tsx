@@ -54,6 +54,21 @@ function ColFilter({
   );
 }
 
+/** From / To date picker pair (server-side range filter) */
+function ColDateRange({ from, to, onFrom, onTo }: {
+  from: string; to: string;
+  onFrom: (v: string) => void; onTo: (v: string) => void;
+}) {
+  return (
+    <div className="mt-1 flex flex-row gap-1">
+      <input type="date" value={from} onChange={e => onFrom(e.target.value)} title="From date"
+        className="w-0 flex-1 h-6 rounded border border-input bg-background px-1 text-[11px] focus:outline-none focus:ring-1 focus:ring-ring" />
+      <input type="date" value={to} onChange={e => onTo(e.target.value)} title="To date"
+        className="w-0 flex-1 h-6 rounded border border-input bg-background px-1 text-[11px] focus:outline-none focus:ring-1 focus:ring-ring" />
+    </div>
+  );
+}
+
 // ── page ─────────────────────────────────────────────────────────────────────
 
 export default function Payouts() {
@@ -63,41 +78,44 @@ export default function Payouts() {
   const [pageSize, setPageSize]   = useState<25 | 50 | 100>(25);
   const [isExporting, setIsExporting] = useState(false);
 
+  // server-side date range
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo,   setDateTo]   = useState("");
+
   // column filters
   const [colRef,      setColRef]      = useState("");
-  const [colDate,     setColDate]     = useState("");
   const [colMerchant, setColMerchant] = useState("");
   const [colCurrency, setColCurrency] = useState("");
 
-  const apiParams = { page, pageSize };
+  const apiParams = { page, pageSize, dateFrom: dateFrom || undefined, dateTo: dateTo || undefined };
 
   const { data: batchPage, isLoading, isPlaceholderData } = useListPayouts(
     apiParams,
     { query: { placeholderData: keepPreviousData } },
   );
 
-  // client-side column filtering
+  // client-side column filtering (date range is server-side)
   const filtered = useMemo(() => {
     if (!batchPage?.data) return [];
     return batchPage.data.filter(b => {
-      if (colRef      && !b.payoutReference.toLowerCase().includes(colRef.toLowerCase()))      return false;
-      if (colDate     && !(b.payoutDate ?? "").includes(colDate))                              return false;
+      if (colRef      && !b.payoutReference.toLowerCase().includes(colRef.toLowerCase()))           return false;
       if (colMerchant && !(b.merchantName ?? "").toLowerCase().includes(colMerchant.toLowerCase())) return false;
-      if (colCurrency && !b.currency.toLowerCase().includes(colCurrency.toLowerCase()))        return false;
+      if (colCurrency && !b.currency.toLowerCase().includes(colCurrency.toLowerCase()))             return false;
       return true;
     });
-  }, [batchPage, colRef, colDate, colMerchant, colCurrency]);
+  }, [batchPage, colRef, colMerchant, colCurrency]);
 
   // ── export ──────────────────────────────────────────────────────────────────
   async function exportToExcel() {
     setIsExporting(true);
     try {
-      const first = await listPayouts({ page: 1, pageSize: 100 });
+      const exportParams = { pageSize: 100, dateFrom: dateFrom || undefined, dateTo: dateTo || undefined };
+      const first = await listPayouts({ ...exportParams, page: 1 });
       const totalPages = Math.ceil(first.total / 100);
       const rest = totalPages > 1
         ? await Promise.all(
             Array.from({ length: totalPages - 1 }, (_, i) =>
-              listPayouts({ page: i + 2, pageSize: 100 })
+              listPayouts({ ...exportParams, page: i + 2 })
             )
           )
         : [];
@@ -105,10 +123,9 @@ export default function Payouts() {
       const allRows = [first, ...rest].flatMap(p => p.data ?? []);
 
       const rows = allRows.filter(b => {
-        if (colRef      && !b.payoutReference.toLowerCase().includes(colRef.toLowerCase()))      return false;
-        if (colDate     && !(b.payoutDate ?? "").includes(colDate))                              return false;
+        if (colRef      && !b.payoutReference.toLowerCase().includes(colRef.toLowerCase()))           return false;
         if (colMerchant && !(b.merchantName ?? "").toLowerCase().includes(colMerchant.toLowerCase())) return false;
-        if (colCurrency && !b.currency.toLowerCase().includes(colCurrency.toLowerCase()))        return false;
+        if (colCurrency && !b.currency.toLowerCase().includes(colCurrency.toLowerCase()))             return false;
         return true;
       });
 
@@ -224,7 +241,7 @@ export default function Payouts() {
                     <ColFilter value={colRef} onChange={v => { setColRef(v); setPage(1); }} />
                   </TH>
 
-                  <TH className="w-[130px] min-w-[130px]">
+                  <TH className="w-[200px] min-w-[200px]">
                     <span className="inline-flex items-center gap-1">
                       Statement Date
                       <svg viewBox="0 0 10 12" width="8" height="10" fill="currentColor" className="text-primary" aria-label="sorted descending">
@@ -232,7 +249,11 @@ export default function Payouts() {
                         <rect x="4" y="0" width="2" height="5"/>
                       </svg>
                     </span>
-                    <ColFilter value={colDate} onChange={v => { setColDate(v); setPage(1); }} placeholder="YYYY-MM-DD" />
+                    <ColDateRange
+                      from={dateFrom} to={dateTo}
+                      onFrom={v => { setDateFrom(v); setPage(1); }}
+                      onTo={v   => { setDateTo(v);   setPage(1); }}
+                    />
                   </TH>
 
                   {showMerchantCol && (

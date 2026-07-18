@@ -374,6 +374,8 @@ export const ListTransactionsPayoutStatus = {
 
 export type ListPayoutsParams = {
 merchantId?: string;
+dateFrom?: string;
+dateTo?: string;
 page?: number;
 pageSize?: number;
 };

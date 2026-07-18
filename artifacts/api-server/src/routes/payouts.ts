@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, transactionsTable, merchantsTable } from "@workspace/db";
-import { eq, and, isNotNull, sum, count, sql, inArray } from "drizzle-orm";
+import { eq, and, isNotNull, gte, lte, sum, count, sql, inArray } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth";
 import { getCustomerMerchantIds } from "../lib/customer-scope";
 
@@ -11,6 +11,8 @@ const COMMISSION_RATE = 0.015; // 1.5% MDR
 router.get("/payouts", requireAuth, async (req, res) => {
   const {
     merchantId,
+    dateFrom,
+    dateTo,
     page = "1",
     pageSize = "25",
   } = req.query as Record<string, string>;
@@ -24,6 +26,13 @@ router.get("/payouts", requireAuth, async (req, res) => {
       eq(transactionsTable.payoutStatus, "paid"),
       isNotNull(transactionsTable.payoutReference),
     ];
+
+    if (dateFrom) {
+      conditions.push(gte(transactionsTable.payoutDate, dateFrom));
+    }
+    if (dateTo) {
+      conditions.push(lte(transactionsTable.payoutDate, dateTo));
+    }
 
     if (req.session.role === "merchant" && req.session.merchantId) {
       conditions.push(eq(transactionsTable.merchantId, req.session.merchantId));

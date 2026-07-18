@@ -8,6 +8,8 @@
 
 export type ListPayoutsParams = {
 merchantId?: string;
+dateFrom?: Date;
+dateTo?: Date;
 page?: number;
 pageSize?: number;
 };
