@@ -43,81 +43,27 @@ const METHOD_OPTS = [
   { value: "manual_entry", label: "Manual Entry" },
 ];
 
-// ── Scheme logo SVGs — compact, borderless, transparent background ─────────────
+// ── Scheme logos — real image files served from /scheme-logos/ ────────────────
+const SCHEME_LOGO_SRC: Record<string, string> = {
+  VISA:   "/merchant-portal/scheme-logos/visa.jpg",
+  Master: "/merchant-portal/scheme-logos/master.jpg",
+  AMEX:   "/merchant-portal/scheme-logos/amex.png",
+  CUP:    "/merchant-portal/scheme-logos/cup.png",
+  Himyan: "/merchant-portal/scheme-logos/himyan.png",
+  NAPS:   "/merchant-portal/scheme-logos/naps.png",
+};
+
 function SchemeLogo({ scheme }: { scheme: string | null }) {
   if (!scheme) return <span className="text-muted-foreground text-xs opacity-40">—</span>;
-
-  const logos: Record<string, React.ReactNode> = {
-    // VISA — classic navy italic wordmark, transparent bg
-    VISA: (
-      <svg viewBox="0 0 48 20" width="44" height="18" aria-label="VISA">
-        <text x="1" y="17" fill="#1A1F71" fontSize="19" fontWeight="900"
-          fontStyle="italic" fontFamily="'Times New Roman',Georgia,serif" letterSpacing="-0.5">
-          VISA
-        </text>
-      </svg>
-    ),
-
-    // Mastercard — two overlapping circles, no text, no border
-    Master: (
-      <svg viewBox="0 0 36 22" width="34" height="20" aria-label="Mastercard">
-        <circle cx="13" cy="11" r="11" fill="#EB001B"/>
-        <circle cx="23" cy="11" r="11" fill="#F79E1B" opacity="0.92"/>
-      </svg>
-    ),
-
-    // AMEX — brand blue bold text, transparent bg
-    AMEX: (
-      <svg viewBox="0 0 50 20" width="46" height="18" aria-label="American Express">
-        <text x="0" y="16" fill="#006FCF" fontSize="17" fontWeight="900"
-          fontFamily="Arial,Helvetica,sans-serif" letterSpacing="1.2">
-          AMEX
-        </text>
-      </svg>
-    ),
-
-    // CUP — UnionPay red/green stacked wordmark
-    CUP: (
-      <svg viewBox="0 0 46 22" width="42" height="20" aria-label="UnionPay">
-        <text x="0" y="11" fill="#C0001D" fontSize="11" fontWeight="800"
-          fontFamily="Arial,sans-serif" letterSpacing="0.3">
-          Union
-        </text>
-        <text x="0" y="21" fill="#006633" fontSize="11" fontWeight="800"
-          fontFamily="Arial,sans-serif" letterSpacing="0.3">
-          Pay
-        </text>
-      </svg>
-    ),
-
-    // Himyan — Qatar domestic scheme, maroon text with crescent dot
-    Himyan: (
-      <svg viewBox="0 0 62 20" width="58" height="18" aria-label="Himyan">
-        <circle cx="5" cy="10" r="4" fill="#C8102E"/>
-        <circle cx="6.5" cy="8" r="3.2" fill="#ffffff" opacity="0.9"/>
-        <text x="13" y="15" fill="#8B1A1A" fontSize="13" fontWeight="800"
-          fontFamily="Arial,sans-serif" letterSpacing="0.4">
-          HIMYAN
-        </text>
-      </svg>
-    ),
-
-    // NAPS — National payment scheme Qatar, navy + maroon accent
-    NAPS: (
-      <svg viewBox="0 0 44 20" width="40" height="18" aria-label="NAPS">
-        <rect x="0" y="2" width="3" height="16" rx="1.5" fill="#8D153A"/>
-        <text x="7" y="15" fill="#1B3A6B" fontSize="16" fontWeight="900"
-          fontFamily="Arial,sans-serif" letterSpacing="0.8">
-          NAPS
-        </text>
-      </svg>
-    ),
-  };
-
+  const src = SCHEME_LOGO_SRC[scheme];
+  if (!src) return <span className="text-xs font-mono font-semibold">{scheme}</span>;
   return (
-    <span className="inline-flex items-center leading-none">
-      {logos[scheme] ?? <span className="text-xs font-mono font-semibold">{scheme}</span>}
-    </span>
+    <img
+      src={src}
+      alt={scheme}
+      className="h-5 w-auto object-contain"
+      style={{ maxWidth: 54 }}
+    />
   );
 }
 
