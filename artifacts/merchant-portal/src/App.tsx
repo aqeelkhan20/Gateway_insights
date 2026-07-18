@@ -11,6 +11,7 @@ import Login from '@/pages/Login';
 import Dashboard from '@/pages/Dashboard';
 import Customers from '@/pages/Customers';
 import CustomerDetail from '@/pages/CustomerDetail';
+import CustomerAccounts from '@/pages/CustomerAccounts';
 import FinancialAccountDetail from '@/pages/FinancialAccountDetail';
 import Merchants from '@/pages/Merchants';
 import MerchantDetail from '@/pages/MerchantDetail';
@@ -55,6 +56,7 @@ function Router() {
             <Route path="/" component={() => <ProtectedRoute component={Dashboard} />} />
             <Route path="/customers" component={() => <ProtectedRoute component={Customers} />} />
             <Route path="/customers/:customerId" component={() => <ProtectedRoute component={CustomerDetail} />} />
+            <Route path="/accounts" component={() => <ProtectedRoute component={CustomerAccounts} />} />
             <Route path="/financial-accounts/:accountId" component={() => <ProtectedRoute component={FinancialAccountDetail} />} />
             <Route path="/merchants" component={() => <ProtectedRoute component={Merchants} />} />
             <Route path="/merchants/:merchantId" component={() => <ProtectedRoute component={MerchantDetail} />} />

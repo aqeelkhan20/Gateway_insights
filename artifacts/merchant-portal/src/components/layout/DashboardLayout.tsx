@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLogout } from "@workspace/api-client-react";
 import {
   LayoutDashboard, Store, CreditCard, TerminalSquare,
-  LogOut, Loader2, ChevronRight, Building2,
+  LogOut, Loader2, ChevronRight, Building2, Landmark,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +39,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
   const navItems = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard, roles: ["merchant", "backoffice", "customer"] },
     { href: "/customers", label: "Customers", icon: Building2, roles: ["backoffice"] },
+    { href: "/accounts", label: "My Accounts", icon: Landmark, roles: ["customer"] },
     { href: "/merchants", label: "Merchants", icon: Store, roles: ["merchant", "backoffice", "customer"] },
     { href: "/terminals", label: "Terminals", icon: TerminalSquare, roles: ["merchant", "backoffice", "customer"] },
     { href: "/transactions", label: "Transactions", icon: CreditCard, roles: ["merchant", "backoffice", "customer"] },

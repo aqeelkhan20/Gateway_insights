@@ -5,11 +5,29 @@ import { requireAuth, requireBackoffice } from "../middlewares/auth";
 
 const router = Router();
 
-router.get("/financial-accounts", requireAuth, requireBackoffice, async (req, res) => {
+router.get("/financial-accounts", requireAuth, async (req, res) => {
   const { customerId, status } = req.query as { customerId?: string; status?: string };
+
+  // Customer role: only permitted to see their own financial accounts
+  if (req.session.role === "customer" && !req.session.customerId) {
+    res.json([]);
+    return;
+  }
+  if (req.session.role !== "backoffice" && req.session.role !== "customer") {
+    res.status(403).json({ error: "Insufficient permissions" });
+    return;
+  }
+
   try {
     const conditions = [];
-    if (customerId) conditions.push(eq(financialAccountsTable.customerId, customerId));
+
+    // Customer auto-scoped to their own customerId
+    if (req.session.role === "customer") {
+      conditions.push(eq(financialAccountsTable.customerId, req.session.customerId!));
+    } else if (customerId) {
+      conditions.push(eq(financialAccountsTable.customerId, customerId));
+    }
+
     if (status && ["active", "inactive", "suspended"].includes(status)) {
       conditions.push(
         eq(financialAccountsTable.status, status as "active" | "inactive" | "suspended"),
@@ -63,8 +81,14 @@ router.get("/financial-accounts", requireAuth, requireBackoffice, async (req, re
   }
 });
 
-router.get("/financial-accounts/:accountId", requireAuth, requireBackoffice, async (req, res) => {
+router.get("/financial-accounts/:accountId", requireAuth, async (req, res) => {
   const { accountId } = req.params;
+
+  if (req.session.role !== "backoffice" && req.session.role !== "customer") {
+    res.status(403).json({ error: "Insufficient permissions" });
+    return;
+  }
+
   try {
     const [fa] = await db
       .select()
@@ -73,6 +97,12 @@ router.get("/financial-accounts/:accountId", requireAuth, requireBackoffice, asy
       .limit(1);
     if (!fa) {
       res.status(404).json({ error: "Financial account not found" });
+      return;
+    }
+
+    // Customer may only view FAs that belong to their own customer entity
+    if (req.session.role === "customer" && fa.customerId !== req.session.customerId) {
+      res.status(403).json({ error: "Insufficient permissions" });
       return;
     }
 
