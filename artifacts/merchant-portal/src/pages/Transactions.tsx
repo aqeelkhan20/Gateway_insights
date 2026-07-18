@@ -118,20 +118,20 @@ function ColDateRange({ from, to, onFrom, onTo }: {
   onFrom: (v: string) => void; onTo: (v: string) => void;
 }) {
   return (
-    <div className="mt-1 flex flex-col gap-0.5">
+    <div className="mt-1 flex flex-row gap-1">
       <input
         type="date"
         value={from}
         onChange={e => onFrom(e.target.value)}
         title="From date"
-        className="w-full h-6 rounded border border-input bg-background px-1 text-[11px] focus:outline-none focus:ring-1 focus:ring-ring"
+        className="w-0 flex-1 h-6 rounded border border-input bg-background px-1 text-[11px] focus:outline-none focus:ring-1 focus:ring-ring"
       />
       <input
         type="date"
         value={to}
         onChange={e => onTo(e.target.value)}
         title="To date"
-        className="w-full h-6 rounded border border-input bg-background px-1 text-[11px] focus:outline-none focus:ring-1 focus:ring-ring"
+        className="w-0 flex-1 h-6 rounded border border-input bg-background px-1 text-[11px] focus:outline-none focus:ring-1 focus:ring-ring"
       />
     </div>
   );
@@ -285,7 +285,7 @@ export default function Transactions() {
             - Sticky <th> elements stay fixed at the top of THIS container.
           */}
           <div
-            className={`overflow-auto rounded-t-md ${isPlaceholderData ? "opacity-50" : ""} transition-opacity duration-200`}
+            className={`overflow-auto rounded-t-md px-3 ${isPlaceholderData ? "opacity-50" : ""} transition-opacity duration-200`}
             style={{ maxHeight: "calc(100vh - 310px)" }}
           >
             {/*
