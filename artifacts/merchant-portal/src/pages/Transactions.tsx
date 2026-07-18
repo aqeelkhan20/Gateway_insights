@@ -184,6 +184,9 @@ export default function Transactions() {
   const [colMethod,     setColMethod]     = useState("");
   const [colScheme,     setColScheme]     = useState("");
   const [colIssuer,     setColIssuer]     = useState("");
+  const [colAmountMin,  setColAmountMin]  = useState("");
+  const [colAmountMax,  setColAmountMax]  = useState("");
+  const [colCurrency,   setColCurrency]   = useState("");
   const [colStatus,     setColStatus]     = useState("");
   const [colPayout,     setColPayout]     = useState("");
   const [colPayoutRef,  setColPayoutRef]  = useState("");
@@ -219,6 +222,9 @@ export default function Transactions() {
       if (colMethod   && !tx.paymentMethod.toLowerCase().includes(colMethod.toLowerCase()))            return false;
       if (colScheme   && !(tx.cardScheme    ?? "").toLowerCase().includes(colScheme.toLowerCase()))    return false;
       if (colIssuer   && !(tx.issuingBank   ?? "").toLowerCase().includes(colIssuer.toLowerCase()))   return false;
+      if (colAmountMin && Number(tx.amount) < Number(colAmountMin)) return false;
+      if (colAmountMax && Number(tx.amount) > Number(colAmountMax)) return false;
+      if (colCurrency && !tx.currency.toLowerCase().includes(colCurrency.toLowerCase())) return false;
       if (colStatus   && !tx.status.toLowerCase().includes(colStatus.toLowerCase()))                   return false;
       if (colPayout   && !tx.payoutStatus.toLowerCase().includes(colPayout.toLowerCase()))             return false;
       if (colPayoutRef && !(tx.payoutReference ?? "").toLowerCase().includes(colPayoutRef.toLowerCase())) return false;
@@ -226,7 +232,8 @@ export default function Transactions() {
       return true;
     });
   }, [txPage, colRef, colMerchant, colTerminal,
-      colMethod, colScheme, colIssuer, colStatus, colPayout, colPayoutRef, colPayoutDate]);
+      colMethod, colScheme, colIssuer, colAmountMin, colAmountMax, colCurrency,
+      colStatus, colPayout, colPayoutRef, colPayoutDate]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -340,9 +347,26 @@ export default function Transactions() {
                     <ColFilter value={colIssuer} onChange={setColIssuer} placeholder="Filter…" />
                   </TH>
 
-                  <TH className="w-[110px] min-w-[110px] text-right">Amount</TH>
+                  <TH className="w-[140px] min-w-[140px] text-right">
+                    Amount
+                    <div className="mt-1 flex flex-row gap-1">
+                      <input
+                        type="number" min="0" placeholder="Min"
+                        value={colAmountMin} onChange={e => setColAmountMin(e.target.value)}
+                        className="w-0 flex-1 h-6 rounded border border-input bg-background px-1 text-[11px] text-right focus:outline-none focus:ring-1 focus:ring-ring"
+                      />
+                      <input
+                        type="number" min="0" placeholder="Max"
+                        value={colAmountMax} onChange={e => setColAmountMax(e.target.value)}
+                        className="w-0 flex-1 h-6 rounded border border-input bg-background px-1 text-[11px] text-right focus:outline-none focus:ring-1 focus:ring-ring"
+                      />
+                    </div>
+                  </TH>
 
-                  <TH className="w-[58px] min-w-[58px]">CCY</TH>
+                  <TH className="w-[68px] min-w-[68px]">
+                    CCY
+                    <ColFilter value={colCurrency} onChange={setColCurrency} placeholder="Filter…" />
+                  </TH>
 
                   <TH className="w-[90px] min-w-[90px]">
                     Status
