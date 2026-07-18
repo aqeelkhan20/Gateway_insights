@@ -117,15 +117,15 @@
   --input: 220 15% 88%;
   --ring: 350 85% 42%;             /* CBQ red focus rings */
 
-  /* Sidebar: deep burgundy */
-  --sidebar: 350 80% 18%;
+  /* Sidebar: CBQ burgundy rgb(164,0,70) → HSL 334 100% 32% */
+  --sidebar: 334 100% 16%;
   --sidebar-foreground: 0 0% 96%;
-  --sidebar-border: 350 60% 24%;
-  --sidebar-primary: 350 85% 42%;           /* CBQ red active state */
+  --sidebar-border: 334 80% 22%;
+  --sidebar-primary: 334 100% 32%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 350 60% 25%;            /* hover state */
+  --sidebar-accent: 334 80% 23%;
   --sidebar-accent-foreground: 0 0% 96%;
-  --sidebar-ring: 350 85% 42%;
+  --sidebar-ring: 334 100% 32%;
 
   /* Charts – CBQ palette */
   --chart-1: 350 85% 42%;          /* CBQ crimson */
