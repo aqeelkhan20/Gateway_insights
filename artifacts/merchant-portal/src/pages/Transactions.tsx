@@ -318,45 +318,6 @@ export default function Transactions() {
       {/* ── page header ── */}
       <h2 className="text-2xl font-bold tracking-tight">Transactions Ledger</h2>
 
-      {/* ── top server-side filters ── */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {([
-          { label: "Merchant ID",  value: merchantIdFilter, set: setMerchantIdFilter, ph: "Filter by Merchant ID"  },
-          { label: "Terminal TID", value: terminalIdFilter, set: setTerminalIdFilter, ph: "Filter by Terminal TID" },
-        ] as const).map(({ label, value, set, ph }: any) => (
-          <div key={label} className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-muted-foreground">{label}</label>
-            <input
-              type="text" placeholder={ph} value={value}
-              onChange={e => { set(e.target.value); setPage(1); }}
-              className="h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            />
-          </div>
-        ))}
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-muted-foreground">Status</label>
-          <select
-            className="h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            value={statusFilter}
-            onChange={e => { setStatusFilter(e.target.value as any); setPage(1); }}
-          >
-            <option value="">All Statuses</option>
-            {STATUS_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-muted-foreground">Payout Status</label>
-          <select
-            className="h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            value={payoutFilter}
-            onChange={e => { setPayoutFilter(e.target.value as any); setPage(1); }}
-          >
-            <option value="">All</option>
-            {PAYOUT_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-        </div>
-      </div>
-
       {/* ── table card ── */}
       <Card>
         <CardContent className="p-0 flex flex-col">
