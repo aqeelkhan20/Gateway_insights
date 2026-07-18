@@ -13,7 +13,7 @@ export const transactionsTable = pgTable("transactions", {
     enum: ["approved", "declined", "pending", "reversed"],
   }).notNull().default("pending"),
   payoutStatus: text("payout_status", {
-    enum: ["pending", "processing", "paid", "failed", "on_hold"],
+    enum: ["pending", "paid"],
   }).notNull().default("pending"),
   paymentMethod: text("payment_method", {
     enum: ["card", "token", "manual_entry"],

@@ -55,9 +55,9 @@ router.get("/transactions", requireAuth, async (req, res) => {
       conditions.push(eq(transactionsTable.status, status as "approved" | "declined" | "pending" | "reversed"));
     }
 
-    if (payoutStatus && ["pending", "processing", "paid", "failed", "on_hold"].includes(payoutStatus)) {
+    if (payoutStatus && ["pending", "paid"].includes(payoutStatus)) {
       conditions.push(
-        eq(transactionsTable.payoutStatus, payoutStatus as "pending" | "processing" | "paid" | "failed" | "on_hold"),
+        eq(transactionsTable.payoutStatus, payoutStatus as "pending" | "paid"),
       );
     }
 

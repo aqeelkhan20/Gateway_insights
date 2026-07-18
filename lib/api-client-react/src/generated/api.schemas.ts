@@ -212,10 +212,7 @@ export type TransactionPayoutStatus = typeof TransactionPayoutStatus[keyof typeo
 
 export const TransactionPayoutStatus = {
   pending: 'pending',
-  processing: 'processing',
   paid: 'paid',
-  failed: 'failed',
-  on_hold: 'on_hold',
 } as const;
 
 export type TransactionPaymentMethod = typeof TransactionPaymentMethod[keyof typeof TransactionPaymentMethod];

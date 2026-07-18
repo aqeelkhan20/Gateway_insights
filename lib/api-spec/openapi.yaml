@@ -674,7 +674,7 @@ components:
           enum: [approved, declined, pending, reversed]
         payoutStatus:
           type: string
-          enum: [pending, processing, paid, failed, on_hold]
+          enum: [pending, paid]
         paymentMethod:
           type: string
           enum: [card, token, manual_entry]
