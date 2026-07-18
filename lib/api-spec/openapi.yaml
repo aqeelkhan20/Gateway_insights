@@ -507,7 +507,7 @@ components:
 
     FinancialAccount:
       type: object
-      required: [id, customerId, customerName, name, currency, balance, status, createdAt, merchantCount]
+      required: [id, customerId, customerName, name, accountNumber, currency, balance, status, createdAt, merchantCount]
       properties:
         id:
           type: string
@@ -517,6 +517,8 @@ components:
           type: string
         name:
           type: string
+        accountNumber:
+          type: ["string", "null"]
         currency:
           type: string
         balance:
@@ -544,7 +546,7 @@ components:
 
     FinancialAccountDetail:
       type: object
-      required: [id, customerId, customerName, name, currency, balance, status, createdAt, merchants]
+      required: [id, customerId, customerName, name, accountNumber, currency, balance, status, createdAt, merchants]
       properties:
         id:
           type: string
@@ -554,6 +556,8 @@ components:
           type: string
         name:
           type: string
+        accountNumber:
+          type: ["string", "null"]
         currency:
           type: string
         balance:

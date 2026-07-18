@@ -99,6 +99,14 @@ export default function CustomerAccounts() {
                         value={fa.currency}
                         mono
                       />
+                      {fa.accountNumber && (
+                        <Metric
+                          icon={<Landmark className="w-3.5 h-3.5" />}
+                          label="Account No."
+                          value={fa.accountNumber}
+                          mono
+                        />
+                      )}
                     </div>
                   </div>
                 </div>

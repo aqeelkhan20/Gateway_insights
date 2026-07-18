@@ -12,6 +12,8 @@ export interface FinancialAccount {
   customerId: string;
   customerName: string;
   name: string;
+  /** @nullable */
+  accountNumber: string | null;
   currency: string;
   balance: number;
   status: FinancialAccountStatus;

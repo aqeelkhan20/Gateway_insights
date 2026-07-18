@@ -10,6 +10,7 @@ export const financialAccountsTable = pgTable("financial_accounts", {
   currency: text("currency").notNull().default("QAR"),
   balance: numeric("balance").notNull().default("0"),
   status: text("status", { enum: ["active", "inactive", "suspended"] }).notNull().default("active"),
+  accountNumber: text("account_number"),
   legalAddress: text("legal_address"),
   legalContactEmail: text("legal_contact_email"),
   legalContactPhone: text("legal_contact_phone"),
