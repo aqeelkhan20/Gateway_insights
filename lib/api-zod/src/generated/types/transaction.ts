@@ -26,6 +26,8 @@ export interface Transaction {
   /** @nullable */
   maskedPan?: string | null;
   /** @nullable */
+  issuingBank?: string | null;
+  /** @nullable */
   authCode?: string | null;
   /** @nullable */
   responseCode?: string | null;

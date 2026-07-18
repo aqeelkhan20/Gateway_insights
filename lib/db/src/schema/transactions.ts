@@ -16,10 +16,11 @@ export const transactionsTable = pgTable("transactions", {
     enum: ["pending", "processing", "paid", "failed", "on_hold"],
   }).notNull().default("pending"),
   paymentMethod: text("payment_method", {
-    enum: ["card", "mobile_money", "bank_transfer", "qr_code"],
+    enum: ["card", "token", "manual_entry"],
   }).notNull(),
   cardScheme: text("card_scheme"),
   maskedPan: text("masked_pan"),
+  issuingBank: text("issuing_bank"),
   authCode: text("auth_code"),
   responseCode: text("response_code"),
   payoutReference: text("payout_reference"),

@@ -677,10 +677,12 @@ components:
           enum: [pending, processing, paid, failed, on_hold]
         paymentMethod:
           type: string
-          enum: [card, mobile_money, bank_transfer, qr_code]
+          enum: [card, token, manual_entry]
         cardScheme:
           type: ["string", "null"]
         maskedPan:
+          type: ["string", "null"]
+        issuingBank:
           type: ["string", "null"]
         authCode:
           type: ["string", "null"]

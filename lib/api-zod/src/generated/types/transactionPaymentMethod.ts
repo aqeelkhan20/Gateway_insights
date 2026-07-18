@@ -11,7 +11,6 @@ export type TransactionPaymentMethod = typeof TransactionPaymentMethod[keyof typ
 
 export const TransactionPaymentMethod = {
   card: 'card',
-  mobile_money: 'mobile_money',
-  bank_transfer: 'bank_transfer',
-  qr_code: 'qr_code',
+  token: 'token',
+  manual_entry: 'manual_entry',
 } as const;
