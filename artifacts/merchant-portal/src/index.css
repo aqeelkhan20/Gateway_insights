@@ -110,7 +110,7 @@
   --warning: 38 92% 50%;
   --warning-foreground: 0 0% 100%;
 
-  --info: 211 100% 40%;
+  --info: 350 60% 52%;             /* burgundy info */
   --info-foreground: 0 0% 100%;
 
   --border: 220 15% 88%;
@@ -132,7 +132,7 @@
   --chart-2: 212 100% 30%;         /* CBQ navy */
   --chart-3: 142 71% 40%;          /* success green */
   --chart-4: 38 92% 50%;           /* amber */
-  --chart-5: 211 100% 50%;         /* blue */
+  --chart-5: 350 50% 65%;          /* rose-burgundy */
 
   --app-font-sans: 'Inter', sans-serif;
   --app-font-mono: 'Spline Sans Mono', monospace;
