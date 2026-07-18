@@ -245,6 +245,8 @@ export interface Transaction {
   /** @nullable */
   responseCode?: string | null;
   /** @nullable */
+  payoutReference?: string | null;
+  /** @nullable */
   payoutDate?: string | null;
   createdAt: string;
 }

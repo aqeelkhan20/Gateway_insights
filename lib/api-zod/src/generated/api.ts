@@ -306,6 +306,7 @@ export const ListTransactionsResponse = zod.object({
   "maskedPan": zod.string().nullish(),
   "authCode": zod.string().nullish(),
   "responseCode": zod.string().nullish(),
+  "payoutReference": zod.string().nullish(),
   "payoutDate": zod.coerce.date().nullish(),
   "createdAt": zod.coerce.date()
 })),
@@ -338,6 +339,7 @@ export const GetTransactionResponse = zod.object({
   "maskedPan": zod.string().nullish(),
   "authCode": zod.string().nullish(),
   "responseCode": zod.string().nullish(),
+  "payoutReference": zod.string().nullish(),
   "payoutDate": zod.coerce.date().nullish(),
   "createdAt": zod.coerce.date()
 })

@@ -30,6 +30,8 @@ export interface Transaction {
   /** @nullable */
   responseCode?: string | null;
   /** @nullable */
+  payoutReference?: string | null;
+  /** @nullable */
   payoutDate?: Date | null;
   createdAt: Date;
 }

@@ -682,6 +682,8 @@ components:
           type: ["string", "null"]
         responseCode:
           type: ["string", "null"]
+        payoutReference:
+          type: ["string", "null"]
         payoutDate:
           type: ["string", "null"]
           format: date

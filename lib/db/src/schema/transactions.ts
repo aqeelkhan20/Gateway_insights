@@ -22,6 +22,7 @@ export const transactionsTable = pgTable("transactions", {
   maskedPan: text("masked_pan"),
   authCode: text("auth_code"),
   responseCode: text("response_code"),
+  payoutReference: text("payout_reference"),
   payoutDate: text("payout_date"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

@@ -117,6 +117,7 @@ router.get("/transactions", requireAuth, async (req, res) => {
       maskedPan: t.maskedPan ?? null,
       authCode: t.authCode ?? null,
       responseCode: t.responseCode ?? null,
+      payoutReference: t.payoutReference ?? null,
       payoutDate: t.payoutDate ?? null,
       createdAt: t.createdAt.toISOString(),
     }));
@@ -182,6 +183,7 @@ router.get("/transactions/:transactionId", requireAuth, async (req, res) => {
       maskedPan: transaction.maskedPan ?? null,
       authCode: transaction.authCode ?? null,
       responseCode: transaction.responseCode ?? null,
+      payoutReference: transaction.payoutReference ?? null,
       payoutDate: transaction.payoutDate ?? null,
       createdAt: transaction.createdAt.toISOString(),
     });

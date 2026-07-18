@@ -196,25 +196,39 @@ export default function MerchantDetail() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Reference</TableHead>
-                  <TableHead>Amount</TableHead>
+                  <TableHead>Terminal</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Date</TableHead>
+                  <TableHead>Txn Date</TableHead>
+                  <TableHead>Payout Ref</TableHead>
+                  <TableHead>Payout Date</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isTxLoading ? (
-                  <TableRow><TableCell colSpan={4} className="text-center h-24"><Loader2 className="w-5 h-5 animate-spin mx-auto" /></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} className="text-center h-24"><Loader2 className="w-5 h-5 animate-spin mx-auto" /></TableCell></TableRow>
                 ) : txPage?.data.length === 0 ? (
-                  <TableRow><TableCell colSpan={4} className="text-center h-24 text-muted-foreground">No transactions.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} className="text-center h-24 text-muted-foreground">No transactions.</TableCell></TableRow>
                 ) : txPage?.data.map((tx) => (
                   <TableRow key={tx.id} className="relative group cursor-pointer">
-                    <TableCell className="font-mono">
+                    <TableCell className="font-mono text-xs">
                       <WouterLink href={`/transactions/${tx.id}`} className="absolute inset-0 z-10" />
                       {tx.referenceId}
                     </TableCell>
-                    <TableCell className="font-mono font-medium">{formatCurrency(tx.amount, tx.currency)}</TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      {tx.terminalTid || "—"}
+                    </TableCell>
+                    <TableCell className="font-mono font-medium text-right">{formatCurrency(tx.amount, tx.currency)}</TableCell>
                     <TableCell><StatusBadge status={tx.status} /></TableCell>
-                    <TableCell className="text-muted-foreground">{formatDateTime(tx.createdAt)}</TableCell>
+                    <TableCell className="text-muted-foreground whitespace-nowrap text-xs">
+                      {formatDateTime(tx.createdAt)}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs">
+                      {tx.payoutReference ?? <span className="text-muted-foreground">—</span>}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {tx.payoutDate ?? "—"}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

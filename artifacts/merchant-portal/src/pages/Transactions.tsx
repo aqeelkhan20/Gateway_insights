@@ -109,24 +109,27 @@ export default function Transactions() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Reference</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Merchant / Terminal</TableHead>
+                  <TableHead>Txn Date</TableHead>
+                  <TableHead>Merchant</TableHead>
+                  <TableHead>Terminal</TableHead>
                   <TableHead>Method</TableHead>
                   <TableHead className="text-right">Amount</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Payout</TableHead>
+                  <TableHead>Payout Ref</TableHead>
+                  <TableHead>Payout Date</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading && !txPage ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="h-32 text-center">
+                    <TableCell colSpan={10} className="h-32 text-center">
                       <Loader2 className="h-6 w-6 animate-spin mx-auto text-primary" />
                     </TableCell>
                   </TableRow>
                 ) : !txPage?.data || txPage.data.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">
+                    <TableCell colSpan={10} className="h-32 text-center text-muted-foreground">
                       No transactions match the criteria.
                     </TableCell>
                   </TableRow>
@@ -137,15 +140,17 @@ export default function Transactions() {
                         <Link href={`/transactions/${tx.id}`} className="absolute inset-0 z-10" />
                         {tx.referenceId}
                       </TableCell>
-                      <TableCell className="text-muted-foreground whitespace-nowrap">
+                      <TableCell className="text-muted-foreground whitespace-nowrap text-xs">
                         {formatDateTime(tx.createdAt)}
                       </TableCell>
                       <TableCell>
-                        <div className="font-medium max-w-[180px] truncate" title={tx.merchantName}>{tx.merchantName}</div>
-                        <div className="text-xs text-muted-foreground font-mono">TID: {tx.terminalTid || "-"}</div>
+                        <div className="font-medium max-w-[140px] truncate" title={tx.merchantName}>{tx.merchantName}</div>
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">
+                        {tx.terminalTid || "—"}
                       </TableCell>
                       <TableCell>
-                        <div className="capitalize">{tx.paymentMethod.replace("_", " ")}</div>
+                        <div className="capitalize text-sm">{tx.paymentMethod.replace("_", " ")}</div>
                         {tx.cardScheme && <div className="text-xs text-muted-foreground uppercase">{tx.cardScheme} {tx.maskedPan}</div>}
                       </TableCell>
                       <TableCell className="text-right font-mono font-medium">
@@ -156,6 +161,12 @@ export default function Transactions() {
                       </TableCell>
                       <TableCell>
                         <StatusBadge status={tx.payoutStatus} />
+                      </TableCell>
+                      <TableCell className="font-mono text-xs">
+                        {tx.payoutReference ?? <span className="text-muted-foreground">—</span>}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                        {tx.payoutDate ?? "—"}
                       </TableCell>
                     </TableRow>
                   ))

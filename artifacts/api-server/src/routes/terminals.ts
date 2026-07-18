@@ -20,7 +20,16 @@ router.get("/terminals", requireAuth, async (req, res) => {
         res.json([]);
         return;
       }
-      conditions.push(inArray(terminalsTable.merchantId, merchantIds));
+      // If a specific merchant is requested, check it's in scope then filter to just that one
+      if (merchantId) {
+        if (!merchantIds.includes(merchantId)) {
+          res.json([]);
+          return;
+        }
+        conditions.push(eq(terminalsTable.merchantId, merchantId));
+      } else {
+        conditions.push(inArray(terminalsTable.merchantId, merchantIds));
+      }
     } else if (merchantId) {
       conditions.push(eq(terminalsTable.merchantId, merchantId));
     }
