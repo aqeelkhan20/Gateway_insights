@@ -314,7 +314,13 @@ export default function Transactions() {
                   </TH>
 
                   <TH className="w-[150px] min-w-[150px]">
-                    Txn Date
+                    <span className="inline-flex items-center gap-1">
+                      Txn Date
+                      <svg viewBox="0 0 10 12" width="8" height="10" fill="currentColor" className="text-primary" aria-label="sorted descending">
+                        <path d="M5 12 L0 5 L10 5 Z"/>
+                        <rect x="4" y="0" width="2" height="5"/>
+                      </svg>
+                    </span>
                     <ColDateRange
                       from={dateFrom} to={dateTo}
                       onFrom={v => { setDateFrom(v); setPage(1); }}
