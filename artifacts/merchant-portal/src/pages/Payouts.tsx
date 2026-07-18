@@ -152,15 +152,20 @@ export default function Payouts() {
     }
   }
 
-  // ── totals across ALL pages (separate full-fetch query, capped at 500) ──────
-  const allParams = { page: 1, pageSize: 100 };
+  // ── totals: fetch all rows with the same date filter, then apply column filters ──
+  const allParams = { page: 1, pageSize: 500, dateFrom: dateFrom || undefined, dateTo: dateTo || undefined };
   const { data: allData } = useListPayouts(
     allParams,
-    { query: { placeholderData: keepPreviousData, staleTime: 60_000, queryKey: getListPayoutsQueryKey(allParams) } },
+    { query: { placeholderData: keepPreviousData, queryKey: getListPayoutsQueryKey(allParams) } },
   );
 
   const totals = useMemo(() => {
-    const rows = allData?.data ?? [];
+    const rows = (allData?.data ?? []).filter(b => {
+      if (colRef      && !b.payoutReference.toLowerCase().includes(colRef.toLowerCase()))           return false;
+      if (colMerchant && !(b.merchantName ?? "").toLowerCase().includes(colMerchant.toLowerCase())) return false;
+      if (colCurrency && !b.currency.toLowerCase().includes(colCurrency.toLowerCase()))             return false;
+      return true;
+    });
     return rows.reduce(
       (acc, b) => ({
         gross:      acc.gross      + b.grossAmount,
@@ -169,7 +174,7 @@ export default function Payouts() {
       }),
       { gross: 0, commission: 0, net: 0 },
     );
-  }, [allData]);
+  }, [allData, colRef, colMerchant, colCurrency]);
 
   const showMerchantCol = user?.role !== "merchant";
 

@@ -18,7 +18,7 @@ router.get("/payouts", requireAuth, async (req, res) => {
   } = req.query as Record<string, string>;
 
   const pageNum = Math.max(1, parseInt(page, 10) || 1);
-  const pageSizeNum = Math.min(100, Math.max(1, parseInt(pageSize, 10) || 25));
+  const pageSizeNum = Math.min(500, Math.max(1, parseInt(pageSize, 10) || 25));
   const offset = (pageNum - 1) * pageSizeNum;
 
   try {
