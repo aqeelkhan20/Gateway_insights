@@ -76,7 +76,7 @@ export default function Login() {
 
           <div className="space-y-6">
             <h2 className="text-white text-4xl font-bold leading-tight">
-              Merchant Payment<br />Gateway Portal
+              Merchant Portal
             </h2>
             <p className="text-white/70 text-lg leading-relaxed">
               Secure, real-time access to your transaction data,
