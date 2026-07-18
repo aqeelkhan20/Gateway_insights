@@ -48,7 +48,7 @@ export default function Login() {
             className="h-10 object-contain"
           />
           <div className="text-xs text-gray-400 font-medium tracking-wide uppercase">
-            Merchant Payment Gateway
+            Merchant Portal
           </div>
         </div>
       </header>
