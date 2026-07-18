@@ -95,7 +95,7 @@ function Cell({ children, className = "", right = false }: {
 function TH({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
     <TableHead
-      className={`sticky top-0 z-20 bg-background border-b shadow-[0_1px_0_0_hsl(var(--border))] align-top pt-2 ${className}`}
+      className={`sticky top-0 z-20 bg-muted border-b border-border shadow-[0_1px_0_0_hsl(var(--border))] align-top pt-2 text-xs font-semibold uppercase tracking-wide text-foreground ${className}`}
     >
       {children}
     </TableHead>
