@@ -2,8 +2,17 @@ import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLogout } from "@workspace/api-client-react";
-import { LayoutDashboard, Store, CreditCard, TerminalSquare, LogOut, Loader2, ChevronRight } from "lucide-react";
+import {
+  LayoutDashboard, Store, CreditCard, TerminalSquare,
+  LogOut, Loader2, ChevronRight, Building2,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
+
+const ROLE_LABEL: Record<string, string> = {
+  backoffice: "Back Office",
+  customer: "Customer",
+  merchant: "Merchant",
+};
 
 export function DashboardLayout({ children }: { children: ReactNode }) {
   const { user, isLoading: isAuthLoading } = useAuth();
@@ -28,18 +37,16 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
   };
 
   const navItems = [
-    { href: "/", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/transactions", label: "Transactions", icon: CreditCard },
-  ];
-
-  if (user.role === "backoffice" || (user.role === "merchant" && !user.merchantId)) {
-    navItems.splice(1, 0, { href: "/merchants", label: "Merchants", icon: Store });
-  }
-  navItems.push({ href: "/terminals", label: "Terminals", icon: TerminalSquare });
+    { href: "/", label: "Dashboard", icon: LayoutDashboard, roles: ["merchant", "backoffice", "customer"] },
+    { href: "/customers", label: "Customers", icon: Building2, roles: ["backoffice"] },
+    { href: "/merchants", label: "Merchants", icon: Store, roles: ["merchant", "backoffice", "customer"] },
+    { href: "/terminals", label: "Terminals", icon: TerminalSquare, roles: ["merchant", "backoffice", "customer"] },
+    { href: "/transactions", label: "Transactions", icon: CreditCard, roles: ["merchant", "backoffice", "customer"] },
+  ].filter((item) => item.roles.includes(user.role));
 
   const pageTitle =
     navItems.find((i) => location === i.href || (i.href !== "/" && location.startsWith(i.href)))
-      ?.label || "Overview";
+      ?.label ?? "Overview";
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -47,16 +54,12 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
       {/* ── Sidebar ── */}
       <aside className="w-64 bg-sidebar text-sidebar-foreground border-r border-sidebar-border flex flex-col">
 
-        {/* Sidebar brand block — white mark + wordmark text */}
+        {/* Brand */}
         <div className="h-20 flex items-center gap-3 px-5 border-b border-sidebar-border">
-          <img
-            src="/cbq-logo-white-mark.png"
-            alt="Commercial Bank of Qatar"
-            className="h-10 w-10 object-contain"
-          />
+          <img src="/cbq-logo-white-mark.png" alt="Commercial Bank of Qatar" className="h-10 w-10 object-contain" />
           <div className="flex flex-col leading-tight">
             <span className="text-white font-bold text-sm tracking-wide">COMMERCIAL BANK</span>
-            <span className="text-white/50 text-[10px] font-light" style={{ fontFamily: "sans-serif" }}>البنك التجاري</span>
+            <span className="text-white/50 text-[10px]">البنك التجاري</span>
             <span className="text-white/40 text-[9px] tracking-wider uppercase mt-0.5">Merchant Portal</span>
           </div>
         </div>
@@ -68,7 +71,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
             style={{ background: "rgba(200,16,46,0.18)", color: "#F87A8A" }}
           >
             <span className="w-1.5 h-1.5 rounded-full bg-[#F87A8A] animate-pulse" />
-            {user.role === "backoffice" ? "Back Office" : "Merchant"}
+            {ROLE_LABEL[user.role] ?? user.role}
           </span>
         </div>
 
@@ -87,7 +90,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                   "flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all duration-150",
                   isActive
                     ? "bg-[#C8102E] text-white shadow-sm"
-                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground",
                 )}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -129,27 +132,24 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
       {/* ── Main content ── */}
       <main className="flex-1 flex flex-col overflow-hidden">
 
-        {/* ── Top header with full CBQ logo ── */}
+        {/* Top header */}
         <header className="h-16 border-b bg-white flex items-center justify-between px-6 shadow-sm z-10">
-          {/* Left: page title */}
           <div className="flex items-center gap-3">
             <div className="w-1 h-6 rounded-full" style={{ background: "#C8102E" }} />
             <h1 className="text-lg font-semibold text-gray-900 tracking-tight">{pageTitle}</h1>
           </div>
-
-          {/* Right: CBQ logo + merchant ID */}
           <div className="flex items-center gap-4">
             {user.merchantId && (
               <div className="text-xs px-3 py-1.5 bg-muted rounded-md font-mono border border-border text-muted-foreground">
                 MID: {user.merchantId.substring(0, 8)}…
               </div>
             )}
-            {/* Official CBQ logo in header */}
-            <img
-              src="/cbq-logo.jpg"
-              alt="Commercial Bank of Qatar"
-              className="h-9 object-contain"
-            />
+            {user.customerId && (
+              <div className="text-xs px-3 py-1.5 bg-muted rounded-md font-mono border border-border text-muted-foreground">
+                CID: {user.customerId.substring(0, 8)}…
+              </div>
+            )}
+            <img src="/cbq-logo.jpg" alt="Commercial Bank of Qatar" className="h-9 object-contain" />
           </div>
         </header>
 

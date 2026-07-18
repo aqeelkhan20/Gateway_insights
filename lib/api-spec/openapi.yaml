@@ -12,6 +12,10 @@ tags:
     description: Health operations
   - name: auth
     description: Authentication operations
+  - name: customers
+    description: Customer management
+  - name: financialAccounts
+    description: Financial account management
   - name: merchants
     description: Merchant configuration
   - name: terminals
@@ -26,7 +30,6 @@ paths:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -92,6 +95,101 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /customers:
+    get:
+      operationId: listCustomers
+      tags: [customers]
+      summary: List all customers (backoffice only)
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of customers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Customer"
+
+  /customers/{customerId}:
+    get:
+      operationId: getCustomer
+      tags: [customers]
+      summary: Get customer by ID with financial accounts
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Customer details with financial accounts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerDetail"
+        "404":
+          description: Customer not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /financial-accounts:
+    get:
+      operationId: listFinancialAccounts
+      tags: [financialAccounts]
+      summary: List financial accounts, optionally filtered by customer
+      parameters:
+        - name: customerId
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, inactive, suspended]
+      responses:
+        "200":
+          description: List of financial accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FinancialAccount"
+
+  /financial-accounts/{accountId}:
+    get:
+      operationId: getFinancialAccount
+      tags: [financialAccounts]
+      summary: Get financial account by ID with merchants
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Financial account details with merchants
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialAccountDetail"
+        "404":
+          description: Financial account not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /merchants:
     get:
       operationId: listMerchants
@@ -107,6 +205,10 @@ paths:
           schema:
             type: string
             enum: [active, inactive, suspended]
+        - name: financialAccountId
+          in: query
+          schema:
+            type: string
       responses:
         "200":
           description: List of merchants
@@ -152,11 +254,6 @@ paths:
           in: query
           schema:
             type: string
-        - name: status
-          in: query
-          schema:
-            type: string
-            enum: [online, offline, maintenance]
       responses:
         "200":
           description: List of terminals
@@ -319,24 +416,21 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
     ErrorResponse:
       type: object
       properties:
         error:
           type: string
-      required:
-        - error
+      required: [error]
 
     MessageResponse:
       type: object
       properties:
         message:
           type: string
-      required:
-        - message
+      required: [message]
 
     LoginInput:
       type: object
@@ -357,45 +451,165 @@ components:
           type: string
         role:
           type: string
-          enum: [merchant, backoffice]
+          enum: [merchant, backoffice, customer]
         displayName:
           type: string
         merchantId:
           type: ["string", "null"]
+        customerId:
+          type: ["string", "null"]
 
-    Merchant:
+    Customer:
       type: object
-      required: [id, name, mid, status, category, settlementCurrency, createdAt]
+      required: [id, legalName, commercialName, createdAt, financialAccountCount]
       properties:
         id:
           type: string
-        name:
+        legalName:
           type: string
-        mid:
+        commercialName:
           type: string
-          description: Merchant Identification Number
-        status:
-          type: string
-          enum: [active, inactive, suspended]
-        category:
-          type: string
-          description: Merchant category code description
+        address:
+          type: ["string", "null"]
         contactEmail:
           type: ["string", "null"]
         contactPhone:
           type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        financialAccountCount:
+          type: integer
+
+    CustomerDetail:
+      type: object
+      required: [id, legalName, commercialName, createdAt, financialAccounts]
+      properties:
+        id:
+          type: string
+        legalName:
+          type: string
+        commercialName:
+          type: string
         address:
           type: ["string", "null"]
-        settlementCurrency:
+        contactEmail:
+          type: ["string", "null"]
+        contactPhone:
+          type: ["string", "null"]
+        createdAt:
           type: string
-        settlementAccountName:
+          format: date-time
+        financialAccounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/FinancialAccount"
+
+    FinancialAccount:
+      type: object
+      required: [id, customerId, customerName, name, currency, balance, status, createdAt, merchantCount]
+      properties:
+        id:
+          type: string
+        customerId:
+          type: string
+        customerName:
+          type: string
+        name:
+          type: string
+        currency:
+          type: string
+        balance:
+          type: number
+        status:
+          type: string
+          enum: [active, inactive, suspended]
+        legalAddress:
           type: ["string", "null"]
-        settlementAccountNumber:
+        legalContactEmail:
           type: ["string", "null"]
-        dailyTransactionLimit:
-          type: ["number", "null"]
-        monthlyTransactionLimit:
-          type: ["number", "null"]
+        legalContactPhone:
+          type: ["string", "null"]
+        commercialAddress:
+          type: ["string", "null"]
+        commercialContactEmail:
+          type: ["string", "null"]
+        commercialContactPhone:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        merchantCount:
+          type: integer
+
+    FinancialAccountDetail:
+      type: object
+      required: [id, customerId, customerName, name, currency, balance, status, createdAt, merchants]
+      properties:
+        id:
+          type: string
+        customerId:
+          type: string
+        customerName:
+          type: string
+        name:
+          type: string
+        currency:
+          type: string
+        balance:
+          type: number
+        status:
+          type: string
+          enum: [active, inactive, suspended]
+        legalAddress:
+          type: ["string", "null"]
+        legalContactEmail:
+          type: ["string", "null"]
+        legalContactPhone:
+          type: ["string", "null"]
+        commercialAddress:
+          type: ["string", "null"]
+        commercialContactEmail:
+          type: ["string", "null"]
+        commercialContactPhone:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        merchants:
+          type: array
+          items:
+            $ref: "#/components/schemas/Merchant"
+
+    Merchant:
+      type: object
+      required: [id, financialAccountId, mid, mcc, status, legalName, commercialName, createdAt, terminalCount]
+      properties:
+        id:
+          type: string
+        financialAccountId:
+          type: string
+        mid:
+          type: string
+          description: Merchant Identification Number
+        mcc:
+          type: string
+          description: Merchant Category Code (4-digit ISO 18245)
+        status:
+          type: string
+          enum: [active, inactive, suspended]
+        legalName:
+          type: string
+        commercialName:
+          type: string
+        legalContactEmail:
+          type: ["string", "null"]
+        legalContactPhone:
+          type: ["string", "null"]
+        commercialContactEmail:
+          type: ["string", "null"]
+        commercialContactPhone:
+          type: ["string", "null"]
         createdAt:
           type: string
           format: date-time
@@ -404,35 +618,29 @@ components:
 
     Terminal:
       type: object
-      required: [id, terminalId, merchantId, merchantName, model, status, createdAt]
+      required: [id, terminalId, merchantId, merchantName, manufacturer, model, createdAt]
       properties:
         id:
           type: string
         terminalId:
           type: string
-          description: Terminal identification number (TID)
+          description: Terminal Identification Number (TID)
         merchantId:
           type: string
         merchantName:
           type: string
+        location:
+          type: ["string", "null"]
+        installedAt:
+          type: ["string", "null"]
+          format: date-time
+        manufacturer:
+          type: string
+          enum: [OMA, AMP, VPOS]
         model:
           type: string
         serialNumber:
           type: ["string", "null"]
-        status:
-          type: string
-          enum: [online, offline, maintenance]
-        location:
-          type: ["string", "null"]
-        softwareVersion:
-          type: ["string", "null"]
-        lastSeenAt:
-          type: ["string", "null"]
-          format: date-time
-        supportedPaymentMethods:
-          type: array
-          items:
-            type: string
         createdAt:
           type: string
           format: date-time

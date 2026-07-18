@@ -5,9 +5,7 @@
  * Payment Gateway Merchant Portal API
  * OpenAPI spec version: 0.1.0
  */
-import type { ListTerminalsStatus } from './listTerminalsStatus';
 
 export type ListTerminalsParams = {
 merchantId?: string;
-status?: ListTerminalsStatus;
 };

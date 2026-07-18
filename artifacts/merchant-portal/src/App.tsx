@@ -9,6 +9,9 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 
 import Login from '@/pages/Login';
 import Dashboard from '@/pages/Dashboard';
+import Customers from '@/pages/Customers';
+import CustomerDetail from '@/pages/CustomerDetail';
+import FinancialAccountDetail from '@/pages/FinancialAccountDetail';
 import Merchants from '@/pages/Merchants';
 import MerchantDetail from '@/pages/MerchantDetail';
 import Terminals from '@/pages/Terminals';
@@ -36,7 +39,7 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
     );
   }
 
-  if (!user) return null; // useEffect in AuthProvider will redirect to /login
+  if (!user) return null;
 
   return <Component />;
 }
@@ -45,11 +48,14 @@ function Router() {
   return (
     <Switch>
       <Route path="/login" component={Login} />
-      
+
       <Route>
         <DashboardLayout>
           <Switch>
             <Route path="/" component={() => <ProtectedRoute component={Dashboard} />} />
+            <Route path="/customers" component={() => <ProtectedRoute component={Customers} />} />
+            <Route path="/customers/:customerId" component={() => <ProtectedRoute component={CustomerDetail} />} />
+            <Route path="/financial-accounts/:accountId" component={() => <ProtectedRoute component={FinancialAccountDetail} />} />
             <Route path="/merchants" component={() => <ProtectedRoute component={Merchants} />} />
             <Route path="/merchants/:merchantId" component={() => <ProtectedRoute component={MerchantDetail} />} />
             <Route path="/terminals" component={() => <ProtectedRoute component={Terminals} />} />
@@ -67,12 +73,12 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-          <AuthProvider>
-            <Router />
-          </AuthProvider>
-        </WouterRouter>
-        <Toaster />
+      <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+        <AuthProvider>
+          <Router />
+        </AuthProvider>
+      </WouterRouter>
+      <Toaster />
     </QueryClientProvider>
   );
 }

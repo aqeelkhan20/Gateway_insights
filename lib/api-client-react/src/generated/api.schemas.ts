@@ -28,6 +28,7 @@ export type AuthUserRole = typeof AuthUserRole[keyof typeof AuthUserRole];
 export const AuthUserRole = {
   merchant: 'merchant',
   backoffice: 'backoffice',
+  customer: 'customer',
 } as const;
 
 export interface AuthUser {
@@ -37,7 +38,79 @@ export interface AuthUser {
   displayName: string;
   /** @nullable */
   merchantId?: string | null;
+  /** @nullable */
+  customerId?: string | null;
 }
+
+export interface Customer {
+  id: string;
+  legalName: string;
+  commercialName: string;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  contactEmail?: string | null;
+  /** @nullable */
+  contactPhone?: string | null;
+  createdAt: string;
+  financialAccountCount: number;
+}
+
+export type FinancialAccountStatus = typeof FinancialAccountStatus[keyof typeof FinancialAccountStatus];
+
+
+export const FinancialAccountStatus = {
+  active: 'active',
+  inactive: 'inactive',
+  suspended: 'suspended',
+} as const;
+
+export interface FinancialAccount {
+  id: string;
+  customerId: string;
+  customerName: string;
+  name: string;
+  currency: string;
+  balance: number;
+  status: FinancialAccountStatus;
+  /** @nullable */
+  legalAddress?: string | null;
+  /** @nullable */
+  legalContactEmail?: string | null;
+  /** @nullable */
+  legalContactPhone?: string | null;
+  /** @nullable */
+  commercialAddress?: string | null;
+  /** @nullable */
+  commercialContactEmail?: string | null;
+  /** @nullable */
+  commercialContactPhone?: string | null;
+  createdAt: string;
+  merchantCount: number;
+}
+
+export interface CustomerDetail {
+  id: string;
+  legalName: string;
+  commercialName: string;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  contactEmail?: string | null;
+  /** @nullable */
+  contactPhone?: string | null;
+  createdAt: string;
+  financialAccounts: FinancialAccount[];
+}
+
+export type FinancialAccountDetailStatus = typeof FinancialAccountDetailStatus[keyof typeof FinancialAccountDetailStatus];
+
+
+export const FinancialAccountDetailStatus = {
+  active: 'active',
+  inactive: 'inactive',
+  suspended: 'suspended',
+} as const;
 
 export type MerchantStatus = typeof MerchantStatus[keyof typeof MerchantStatus];
 
@@ -50,57 +123,73 @@ export const MerchantStatus = {
 
 export interface Merchant {
   id: string;
-  name: string;
+  financialAccountId: string;
   /** Merchant Identification Number */
   mid: string;
+  /** Merchant Category Code (4-digit ISO 18245) */
+  mcc: string;
   status: MerchantStatus;
-  /** Merchant category code description */
-  category: string;
+  legalName: string;
+  commercialName: string;
   /** @nullable */
-  contactEmail?: string | null;
+  legalContactEmail?: string | null;
   /** @nullable */
-  contactPhone?: string | null;
+  legalContactPhone?: string | null;
   /** @nullable */
-  address?: string | null;
-  settlementCurrency: string;
+  commercialContactEmail?: string | null;
   /** @nullable */
-  settlementAccountName?: string | null;
-  /** @nullable */
-  settlementAccountNumber?: string | null;
-  /** @nullable */
-  dailyTransactionLimit?: number | null;
-  /** @nullable */
-  monthlyTransactionLimit?: number | null;
+  commercialContactPhone?: string | null;
   createdAt: string;
-  terminalCount?: number;
+  terminalCount: number;
 }
 
-export type TerminalStatus = typeof TerminalStatus[keyof typeof TerminalStatus];
+export interface FinancialAccountDetail {
+  id: string;
+  customerId: string;
+  customerName: string;
+  name: string;
+  currency: string;
+  balance: number;
+  status: FinancialAccountDetailStatus;
+  /** @nullable */
+  legalAddress?: string | null;
+  /** @nullable */
+  legalContactEmail?: string | null;
+  /** @nullable */
+  legalContactPhone?: string | null;
+  /** @nullable */
+  commercialAddress?: string | null;
+  /** @nullable */
+  commercialContactEmail?: string | null;
+  /** @nullable */
+  commercialContactPhone?: string | null;
+  createdAt: string;
+  merchants: Merchant[];
+}
+
+export type TerminalManufacturer = typeof TerminalManufacturer[keyof typeof TerminalManufacturer];
 
 
-export const TerminalStatus = {
-  online: 'online',
-  offline: 'offline',
-  maintenance: 'maintenance',
+export const TerminalManufacturer = {
+  OMA: 'OMA',
+  AMP: 'AMP',
+  VPOS: 'VPOS',
 } as const;
 
 export interface Terminal {
   id: string;
-  /** Terminal identification number (TID) */
+  /** Terminal Identification Number (TID) */
   terminalId: string;
   merchantId: string;
   merchantName: string;
-  model: string;
-  /** @nullable */
-  serialNumber?: string | null;
-  status: TerminalStatus;
   /** @nullable */
   location?: string | null;
   /** @nullable */
-  softwareVersion?: string | null;
+  installedAt?: string | null;
+  manufacturer: TerminalManufacturer;
+  model: string;
   /** @nullable */
-  lastSeenAt?: string | null;
-  supportedPaymentMethods?: string[];
+  serialNumber?: string | null;
   createdAt: string;
 }
 
@@ -190,9 +279,28 @@ export interface PayoutBreakdownItem {
   amount: number;
 }
 
+export type ListCustomersParams = {
+search?: string;
+};
+
+export type ListFinancialAccountsParams = {
+customerId?: string;
+status?: ListFinancialAccountsStatus;
+};
+
+export type ListFinancialAccountsStatus = typeof ListFinancialAccountsStatus[keyof typeof ListFinancialAccountsStatus];
+
+
+export const ListFinancialAccountsStatus = {
+  active: 'active',
+  inactive: 'inactive',
+  suspended: 'suspended',
+} as const;
+
 export type ListMerchantsParams = {
 search?: string;
 status?: ListMerchantsStatus;
+financialAccountId?: string;
 };
 
 export type ListMerchantsStatus = typeof ListMerchantsStatus[keyof typeof ListMerchantsStatus];
@@ -206,17 +314,7 @@ export const ListMerchantsStatus = {
 
 export type ListTerminalsParams = {
 merchantId?: string;
-status?: ListTerminalsStatus;
 };
-
-export type ListTerminalsStatus = typeof ListTerminalsStatus[keyof typeof ListTerminalsStatus];
-
-
-export const ListTerminalsStatus = {
-  online: 'online',
-  offline: 'offline',
-  maintenance: 'maintenance',
-} as const;
 
 export type ListTransactionsParams = {
 merchantId?: string;

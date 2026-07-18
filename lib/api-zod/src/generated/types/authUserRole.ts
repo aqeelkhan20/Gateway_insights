@@ -12,4 +12,5 @@ export type AuthUserRole = typeof AuthUserRole[keyof typeof AuthUserRole];
 export const AuthUserRole = {
   merchant: 'merchant',
   backoffice: 'backoffice',
+  customer: 'customer',
 } as const;

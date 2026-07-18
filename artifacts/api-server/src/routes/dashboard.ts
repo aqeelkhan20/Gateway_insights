@@ -1,18 +1,42 @@
 import { Router } from "express";
 import { db, transactionsTable, merchantsTable, terminalsTable } from "@workspace/db";
-import { eq, count, sum, sql, and } from "drizzle-orm";
+import { eq, count, sum, sql, and, inArray } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth";
+import { getCustomerMerchantIds } from "../lib/customer-scope";
 
 const router = Router();
 
 router.get("/dashboard/summary", requireAuth, async (req, res) => {
   try {
-    const isMerchant = req.session.role === "merchant";
-    const merchantId = req.session.merchantId;
+    const { role, merchantId, customerId } = req.session;
 
-    const txWhere = isMerchant && merchantId
-      ? eq(transactionsTable.merchantId, merchantId)
-      : undefined;
+    // Build merchant-scoped where clause
+    let txWhere: ReturnType<typeof eq> | ReturnType<typeof inArray> | ReturnType<typeof and> | undefined;
+    let terminalWhere: ReturnType<typeof eq> | ReturnType<typeof inArray> | undefined;
+    let merchantCountResult: { cnt: number } | undefined;
+
+    if (role === "merchant" && merchantId) {
+      txWhere = eq(transactionsTable.merchantId, merchantId);
+      terminalWhere = eq(terminalsTable.merchantId, merchantId);
+      merchantCountResult = { cnt: 1 };
+    } else if (role === "customer" && customerId) {
+      const merchantIds = await getCustomerMerchantIds(customerId);
+      if (merchantIds.length === 0) {
+        return res.json({
+          totalTransactions: 0,
+          totalVolume: 0,
+          approvedCount: 0,
+          declinedCount: 0,
+          pendingPayouts: 0,
+          totalMerchants: 0,
+          activeTerminals: 0,
+          currency: "QAR",
+        });
+      }
+      txWhere = inArray(transactionsTable.merchantId, merchantIds);
+      terminalWhere = inArray(terminalsTable.merchantId, merchantIds);
+      merchantCountResult = { cnt: merchantIds.length };
+    }
 
     const [txStats] = await db
       .select({
@@ -25,13 +49,10 @@ router.get("/dashboard/summary", requireAuth, async (req, res) => {
       .from(transactionsTable)
       .where(txWhere);
 
-    const [merchantCount] = isMerchant
-      ? [{ cnt: 1 }]
-      : await db.select({ cnt: count() }).from(merchantsTable);
-
-    const terminalWhere = isMerchant && merchantId
-      ? and(eq(terminalsTable.merchantId, merchantId), eq(terminalsTable.status, "online"))
-      : eq(terminalsTable.status, "online");
+    if (!merchantCountResult) {
+      const [row] = await db.select({ cnt: count() }).from(merchantsTable);
+      merchantCountResult = { cnt: Number(row?.cnt ?? 0) };
+    }
 
     const [activeTerminals] = await db
       .select({ cnt: count() })
@@ -44,9 +65,9 @@ router.get("/dashboard/summary", requireAuth, async (req, res) => {
       approvedCount: Number(txStats?.approved ?? 0),
       declinedCount: Number(txStats?.declined ?? 0),
       pendingPayouts: Number(txStats?.pendingPayouts ?? 0),
-      totalMerchants: Number((merchantCount as { cnt: number } | undefined)?.cnt ?? 0),
+      totalMerchants: Number(merchantCountResult.cnt),
       activeTerminals: Number(activeTerminals?.cnt ?? 0),
-      currency: "USD",
+      currency: "QAR",
     });
   } catch (err) {
     req.log.error({ err }, "Dashboard summary error");
@@ -56,15 +77,23 @@ router.get("/dashboard/summary", requireAuth, async (req, res) => {
 
 router.get("/dashboard/transaction-trend", requireAuth, async (req, res) => {
   try {
-    const isMerchant = req.session.role === "merchant";
-    const merchantId = req.session.merchantId;
+    const { role, merchantId, customerId } = req.session;
 
-    const whereClause = isMerchant && merchantId
-      ? and(
-          eq(transactionsTable.merchantId, merchantId),
-          sql`${transactionsTable.createdAt} >= NOW() - INTERVAL '30 days'`,
-        )
-      : sql`${transactionsTable.createdAt} >= NOW() - INTERVAL '30 days'`;
+    let scopeWhere: ReturnType<typeof eq> | ReturnType<typeof inArray> | undefined;
+
+    if (role === "merchant" && merchantId) {
+      scopeWhere = eq(transactionsTable.merchantId, merchantId);
+    } else if (role === "customer" && customerId) {
+      const merchantIds = await getCustomerMerchantIds(customerId);
+      if (merchantIds.length > 0) {
+        scopeWhere = inArray(transactionsTable.merchantId, merchantIds);
+      }
+    }
+
+    const whereClause = and(
+      scopeWhere,
+      sql`${transactionsTable.createdAt} >= NOW() - INTERVAL '30 days'`,
+    );
 
     const rows = await db
       .select({
@@ -92,12 +121,18 @@ router.get("/dashboard/transaction-trend", requireAuth, async (req, res) => {
 
 router.get("/dashboard/payout-breakdown", requireAuth, async (req, res) => {
   try {
-    const isMerchant = req.session.role === "merchant";
-    const merchantId = req.session.merchantId;
+    const { role, merchantId, customerId } = req.session;
 
-    const whereClause = isMerchant && merchantId
-      ? eq(transactionsTable.merchantId, merchantId)
-      : undefined;
+    let whereClause: ReturnType<typeof eq> | ReturnType<typeof inArray> | undefined;
+
+    if (role === "merchant" && merchantId) {
+      whereClause = eq(transactionsTable.merchantId, merchantId);
+    } else if (role === "customer" && customerId) {
+      const merchantIds = await getCustomerMerchantIds(customerId);
+      if (merchantIds.length > 0) {
+        whereClause = inArray(transactionsTable.merchantId, merchantIds);
+      }
+    }
 
     const rows = await db
       .select({

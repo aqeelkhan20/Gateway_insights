@@ -1,227 +1,238 @@
-import { useRoute } from "wouter";
-import { 
-  useGetMerchant, 
-  getGetMerchantQueryKey,
-  useListTerminals, 
-  getListTerminalsQueryKey,
-  useListTransactions,
-  getListTransactionsQueryKey
+import { useRoute, Link } from "wouter";
+import {
+  useGetMerchant, getGetMerchantQueryKey,
+  useListTerminals, getListTerminalsQueryKey,
+  useListTransactions, getListTransactionsQueryKey,
+  useGetFinancialAccount, getGetFinancialAccountQueryKey,
 } from "@workspace/api-client-react";
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { Loader2, ArrowLeft, Mail, Phone, MapPin, Building, CreditCard, Terminal as TerminalIcon } from "lucide-react";
-import { Link } from "wouter";
+import {
+  Loader2, ArrowLeft, Mail, Phone, Building2, CreditCard,
+  TerminalSquare, ChevronRight, Wallet, Hash,
+} from "lucide-react";
+import { Link as WouterLink } from "wouter";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+
+const MCC_LABELS: Record<string, string> = {
+  "5732": "Electronics Stores",
+  "4814": "Telecommunication Services",
+  "5411": "Grocery Stores / Supermarkets",
+  "5511": "Car Dealers – New & Used",
+  "7011": "Hotels & Motels",
+};
 
 export default function MerchantDetail() {
   const [, params] = useRoute("/merchants/:merchantId");
   const merchantId = params?.merchantId;
   const [activeTab, setActiveTab] = useState<"terminals" | "transactions">("terminals");
+  const { user } = useAuth();
+  const isBackoffice = user?.role === "backoffice";
 
-  const { data: merchant, isLoading: isMerchantLoading } = useGetMerchant(merchantId!, {
-    query: { enabled: !!merchantId, queryKey: getGetMerchantQueryKey(merchantId!) }
+  const { data: merchant, isLoading } = useGetMerchant(merchantId!, {
+    query: { enabled: !!merchantId, queryKey: getGetMerchantQueryKey(merchantId!) },
+  });
+
+  const { data: fa } = useGetFinancialAccount(merchant?.financialAccountId ?? "", {
+    query: {
+      enabled: !!merchant?.financialAccountId && isBackoffice,
+      queryKey: getGetFinancialAccountQueryKey(merchant?.financialAccountId ?? ""),
+    },
   });
 
   const { data: terminals, isLoading: isTerminalsLoading } = useListTerminals(
     { merchantId },
-    { query: { enabled: !!merchantId && activeTab === "terminals", queryKey: getListTerminalsQueryKey({ merchantId }) } }
+    { query: { enabled: !!merchantId && activeTab === "terminals", queryKey: getListTerminalsQueryKey({ merchantId }) } },
   );
 
   const { data: txPage, isLoading: isTxLoading } = useListTransactions(
     { merchantId, pageSize: 10 },
-    { query: { enabled: !!merchantId && activeTab === "transactions", queryKey: getListTransactionsQueryKey({ merchantId, pageSize: 10 }) } }
+    { query: { enabled: !!merchantId && activeTab === "transactions", queryKey: getListTransactionsQueryKey({ merchantId, pageSize: 10 }) } },
   );
 
-  if (isMerchantLoading) {
-    return <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin" /></div>;
-  }
-
+  if (isLoading) return <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
   if (!merchant) return <div>Merchant not found</div>;
 
   return (
     <div className="space-y-6">
+      {/* Breadcrumb — backoffice only */}
+      {isBackoffice && fa && (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
+          <WouterLink href="/customers" className="hover:text-foreground flex items-center gap-1 transition-colors">
+            <Building2 className="w-3.5 h-3.5" /> Customers
+          </WouterLink>
+          <ChevronRight className="w-3.5 h-3.5" />
+          <WouterLink href={`/customers/${fa.customerId}`} className="hover:text-foreground transition-colors">
+            {fa.customerName}
+          </WouterLink>
+          <ChevronRight className="w-3.5 h-3.5" />
+          <WouterLink href={`/financial-accounts/${merchant.financialAccountId}`} className="hover:text-foreground transition-colors">
+            {fa.name}
+          </WouterLink>
+          <ChevronRight className="w-3.5 h-3.5" />
+          <span className="text-foreground font-medium">{merchant.commercialName}</span>
+        </div>
+      )}
+
+      {/* Header */}
       <div className="flex items-center gap-4">
-        <Link href="/merchants" className="p-2 hover:bg-muted rounded-md transition-colors">
+        <WouterLink href="/merchants" className="p-2 hover:bg-muted rounded-md transition-colors">
           <ArrowLeft className="w-5 h-5" />
-        </Link>
+        </WouterLink>
         <div>
           <h2 className="text-2xl font-bold tracking-tight flex items-center gap-3">
-            {merchant.name}
+            {merchant.commercialName}
             <StatusBadge status={merchant.status} />
           </h2>
-          <p className="text-muted-foreground font-mono mt-1 text-sm">MID: {merchant.mid}</p>
+          <p className="text-muted-foreground text-sm mt-0.5">{merchant.legalName}</p>
         </div>
       </div>
 
+      {/* Key metrics */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card><CardContent className="pt-4">
+          <p className="text-xs text-muted-foreground">MID</p>
+          <p className="font-mono font-bold mt-1">{merchant.mid}</p>
+        </CardContent></Card>
+        <Card><CardContent className="pt-4">
+          <p className="text-xs text-muted-foreground">MCC</p>
+          <p className="font-mono font-bold mt-1">{merchant.mcc}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{MCC_LABELS[merchant.mcc] ?? "—"}</p>
+        </CardContent></Card>
+        <Card><CardContent className="pt-4">
+          <p className="text-xs text-muted-foreground">Terminals</p>
+          <p className="font-bold text-lg mt-1">{merchant.terminalCount}</p>
+        </CardContent></Card>
+        <Card><CardContent className="pt-4">
+          <p className="text-xs text-muted-foreground">Since</p>
+          <p className="font-bold mt-1 text-sm">{formatDateTime(merchant.createdAt).split(",")[0]}</p>
+        </CardContent></Card>
+      </div>
+
+      {/* Contact cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card>
-          <CardHeader>
-            <CardTitle>Business Profile</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-[24px_1fr] items-start gap-2 text-sm">
-              <Building className="w-4 h-4 text-muted-foreground mt-0.5" />
-              <div>
-                <span className="text-muted-foreground block text-xs">Category</span>
-                {merchant.category}
-              </div>
-            </div>
-            <div className="grid grid-cols-[24px_1fr] items-start gap-2 text-sm">
-              <Mail className="w-4 h-4 text-muted-foreground mt-0.5" />
-              <div>
-                <span className="text-muted-foreground block text-xs">Email</span>
-                {merchant.contactEmail || "-"}
-              </div>
-            </div>
-            <div className="grid grid-cols-[24px_1fr] items-start gap-2 text-sm">
-              <Phone className="w-4 h-4 text-muted-foreground mt-0.5" />
-              <div>
-                <span className="text-muted-foreground block text-xs">Phone</span>
-                {merchant.contactPhone || "-"}
-              </div>
-            </div>
-            <div className="grid grid-cols-[24px_1fr] items-start gap-2 text-sm">
-              <MapPin className="w-4 h-4 text-muted-foreground mt-0.5" />
-              <div>
-                <span className="text-muted-foreground block text-xs">Address</span>
-                {merchant.address || "-"}
-              </div>
-            </div>
+          <CardHeader><CardTitle className="text-base">Legal Contact</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <Row icon={<Building2 className="w-4 h-4" />} label="Legal Name" value={merchant.legalName} />
+            <Row icon={<Mail className="w-4 h-4" />} label="Email" value={merchant.legalContactEmail} />
+            <Row icon={<Phone className="w-4 h-4" />} label="Phone" value={merchant.legalContactPhone} />
           </CardContent>
         </Card>
-
         <Card>
-          <CardHeader>
-            <CardTitle>Settlement & Limits</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <span className="text-muted-foreground block text-xs mb-1">Currency</span>
-                <div className="font-mono text-sm">{merchant.settlementCurrency}</div>
-              </div>
-              <div>
-                <span className="text-muted-foreground block text-xs mb-1">Account Name</span>
-                <div className="font-medium text-sm">{merchant.settlementAccountName || "-"}</div>
-              </div>
-              <div className="col-span-2">
-                <span className="text-muted-foreground block text-xs mb-1">Account Number</span>
-                <div className="font-mono text-sm">{merchant.settlementAccountNumber || "-"}</div>
-              </div>
-              <div className="pt-2 border-t col-span-2 grid grid-cols-2">
-                <div>
-                  <span className="text-muted-foreground block text-xs mb-1">Daily Limit</span>
-                  <div className="font-mono text-sm">{merchant.dailyTransactionLimit ? formatCurrency(merchant.dailyTransactionLimit, merchant.settlementCurrency) : "Unlimited"}</div>
-                </div>
-                <div>
-                  <span className="text-muted-foreground block text-xs mb-1">Monthly Limit</span>
-                  <div className="font-mono text-sm">{merchant.monthlyTransactionLimit ? formatCurrency(merchant.monthlyTransactionLimit, merchant.settlementCurrency) : "Unlimited"}</div>
-                </div>
-              </div>
-            </div>
+          <CardHeader><CardTitle className="text-base">Commercial Contact</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <Row icon={<Building2 className="w-4 h-4" />} label="Commercial Name" value={merchant.commercialName} />
+            <Row icon={<Mail className="w-4 h-4" />} label="Email" value={merchant.commercialContactEmail} />
+            <Row icon={<Phone className="w-4 h-4" />} label="Phone" value={merchant.commercialContactPhone} />
           </CardContent>
         </Card>
       </div>
 
-      <div className="border-b flex gap-6">
-        <button 
-          onClick={() => setActiveTab("terminals")}
-          className={`pb-2 border-b-2 font-medium text-sm transition-colors ${activeTab === "terminals" ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
-        >
-          Active Terminals ({merchant.terminalCount || 0})
-        </button>
-        <button 
-          onClick={() => setActiveTab("transactions")}
-          className={`pb-2 border-b-2 font-medium text-sm transition-colors ${activeTab === "transactions" ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
-        >
-          Recent Transactions
-        </button>
-      </div>
-
-      <div>
-        {activeTab === "terminals" && (
-          <Card>
+      {/* Tab: Terminals / Transactions */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between pb-0">
+          <div className="flex gap-1 border-b border-border w-full">
+            {(["terminals", "transactions"] as const).map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`px-4 py-2 text-sm font-medium capitalize border-b-2 transition-colors -mb-px ${
+                  activeTab === tab
+                    ? "border-primary text-primary"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          {activeTab === "terminals" && (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>TID</TableHead>
-                  <TableHead>Model / S.N.</TableHead>
+                  <TableHead>Manufacturer</TableHead>
+                  <TableHead>Model</TableHead>
                   <TableHead>Location</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Last Seen</TableHead>
+                  <TableHead>Installed</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isTerminalsLoading ? (
                   <TableRow><TableCell colSpan={5} className="text-center h-24"><Loader2 className="w-5 h-5 animate-spin mx-auto" /></TableCell></TableRow>
                 ) : terminals?.length === 0 ? (
-                  <TableRow><TableCell colSpan={5} className="text-center h-24 text-muted-foreground">No terminals registered.</TableCell></TableRow>
-                ) : terminals?.map(t => (
+                  <TableRow><TableCell colSpan={5} className="text-center h-24 text-muted-foreground">No terminals found.</TableCell></TableRow>
+                ) : terminals?.map((t) => (
                   <TableRow key={t.id} className="relative group cursor-pointer">
-                    <TableCell className="font-mono">
-                      <Link href={`/terminals/${t.id}`} className="absolute inset-0 z-10" />
+                    <TableCell className="font-mono font-semibold">
+                      <WouterLink href={`/terminals/${t.id}`} className="absolute inset-0 z-10" />
                       {t.terminalId}
                     </TableCell>
                     <TableCell>
-                      <div className="font-medium">{t.model}</div>
-                      <div className="text-xs text-muted-foreground font-mono">{t.serialNumber}</div>
+                      <span className="px-2 py-0.5 rounded text-xs font-bold"
+                        style={{ background: "rgba(164,0,70,0.1)", color: "#A40046" }}>
+                        {t.manufacturer}
+                      </span>
                     </TableCell>
-                    <TableCell>{t.location || "-"}</TableCell>
-                    <TableCell><StatusBadge status={t.status} /></TableCell>
-                    <TableCell className="text-muted-foreground">{formatDateTime(t.lastSeenAt)}</TableCell>
+                    <TableCell>{t.model}</TableCell>
+                    <TableCell className="text-muted-foreground">{t.location || "—"}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {t.installedAt ? formatDateTime(t.installedAt).split(",")[0] : "—"}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          </Card>
-        )}
-
-        {activeTab === "transactions" && (
-          <Card>
+          )}
+          {activeTab === "transactions" && (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Reference</TableHead>
                   <TableHead>Amount</TableHead>
-                  <TableHead>Method</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Date</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isTxLoading ? (
-                  <TableRow><TableCell colSpan={5} className="text-center h-24"><Loader2 className="w-5 h-5 animate-spin mx-auto" /></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={4} className="text-center h-24"><Loader2 className="w-5 h-5 animate-spin mx-auto" /></TableCell></TableRow>
                 ) : txPage?.data.length === 0 ? (
-                  <TableRow><TableCell colSpan={5} className="text-center h-24 text-muted-foreground">No recent transactions.</TableCell></TableRow>
-                ) : txPage?.data.map(tx => (
+                  <TableRow><TableCell colSpan={4} className="text-center h-24 text-muted-foreground">No transactions.</TableCell></TableRow>
+                ) : txPage?.data.map((tx) => (
                   <TableRow key={tx.id} className="relative group cursor-pointer">
                     <TableCell className="font-mono">
-                      <Link href={`/transactions/${tx.id}`} className="absolute inset-0 z-10" />
+                      <WouterLink href={`/transactions/${tx.id}`} className="absolute inset-0 z-10" />
                       {tx.referenceId}
                     </TableCell>
-                    <TableCell className="font-mono font-medium">
-                      {formatCurrency(tx.amount, tx.currency)}
-                    </TableCell>
-                    <TableCell>
-                      <div className="capitalize">{tx.paymentMethod.replace("_", " ")}</div>
-                      {tx.cardScheme && <div className="text-xs text-muted-foreground uppercase">{tx.cardScheme} {tx.maskedPan}</div>}
-                    </TableCell>
+                    <TableCell className="font-mono font-medium">{formatCurrency(tx.amount, tx.currency)}</TableCell>
                     <TableCell><StatusBadge status={tx.status} /></TableCell>
                     <TableCell className="text-muted-foreground">{formatDateTime(tx.createdAt)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-            <div className="p-4 border-t flex justify-end">
-              <Button variant="outline" size="sm" asChild>
-                <Link href={`/transactions?merchantId=${merchantId}`}>View All Transactions</Link>
-              </Button>
-            </div>
-          </Card>
-        )}
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function Row({ icon, label, value }: { icon: React.ReactNode; label: string; value?: string | null }) {
+  return (
+    <div className="grid grid-cols-[20px_1fr] items-start gap-2.5 text-sm">
+      <span className="text-muted-foreground mt-0.5">{icon}</span>
+      <div>
+        <span className="text-muted-foreground block text-xs mb-0.5">{label}</span>
+        <span>{value || "—"}</span>
       </div>
     </div>
   );

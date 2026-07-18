@@ -10,4 +10,5 @@ import type { ListMerchantsStatus } from './listMerchantsStatus';
 export type ListMerchantsParams = {
 search?: string;
 status?: ListMerchantsStatus;
+financialAccountId?: string;
 };

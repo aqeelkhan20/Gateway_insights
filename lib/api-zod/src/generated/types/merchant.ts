@@ -9,27 +9,22 @@ import type { MerchantStatus } from './merchantStatus';
 
 export interface Merchant {
   id: string;
-  name: string;
+  financialAccountId: string;
   /** Merchant Identification Number */
   mid: string;
+  /** Merchant Category Code (4-digit ISO 18245) */
+  mcc: string;
   status: MerchantStatus;
-  /** Merchant category code description */
-  category: string;
+  legalName: string;
+  commercialName: string;
   /** @nullable */
-  contactEmail?: string | null;
+  legalContactEmail?: string | null;
   /** @nullable */
-  contactPhone?: string | null;
+  legalContactPhone?: string | null;
   /** @nullable */
-  address?: string | null;
-  settlementCurrency: string;
+  commercialContactEmail?: string | null;
   /** @nullable */
-  settlementAccountName?: string | null;
-  /** @nullable */
-  settlementAccountNumber?: string | null;
-  /** @nullable */
-  dailyTransactionLimit?: number | null;
-  /** @nullable */
-  monthlyTransactionLimit?: number | null;
+  commercialContactPhone?: string | null;
   createdAt: Date;
-  terminalCount?: number;
+  terminalCount: number;
 }

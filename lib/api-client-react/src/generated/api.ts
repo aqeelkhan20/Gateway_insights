@@ -21,9 +21,15 @@ import type {
 
 import type {
   AuthUser,
+  Customer,
+  CustomerDetail,
   DashboardSummary,
   ErrorResponse,
+  FinancialAccount,
+  FinancialAccountDetail,
   HealthStatus,
+  ListCustomersParams,
+  ListFinancialAccountsParams,
   ListMerchantsParams,
   ListTerminalsParams,
   ListTransactionsParams,
@@ -73,7 +79,6 @@ export const getHealthCheckUrl = () => {
 }
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const healthCheck = async ( options?: RequestInit): Promise<HealthStatus> => {
@@ -349,6 +354,328 @@ export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = Err
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetMeQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListCustomersUrl = (params?: ListCustomersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/customers?${stringifiedParams}` : `/api/customers`
+}
+
+/**
+ * @summary List all customers (backoffice only)
+ */
+export const listCustomers = async (params?: ListCustomersParams, options?: RequestInit): Promise<Customer[]> => {
+
+  return customFetch<Customer[]>(getListCustomersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCustomersQueryKey = (params?: ListCustomersParams,) => {
+    return [
+    `/api/customers`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCustomersQueryOptions = <TData = Awaited<ReturnType<typeof listCustomers>>, TError = ErrorType<unknown>>(params?: ListCustomersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCustomers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCustomersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCustomers>>> = ({ signal }) => listCustomers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCustomers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCustomersQueryResult = NonNullable<Awaited<ReturnType<typeof listCustomers>>>
+export type ListCustomersQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all customers (backoffice only)
+ */
+
+export function useListCustomers<TData = Awaited<ReturnType<typeof listCustomers>>, TError = ErrorType<unknown>>(
+ params?: ListCustomersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCustomers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCustomersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetCustomerUrl = (customerId: string,) => {
+
+
+
+
+  return `/api/customers/${customerId}`
+}
+
+/**
+ * @summary Get customer by ID with financial accounts
+ */
+export const getCustomer = async (customerId: string, options?: RequestInit): Promise<CustomerDetail> => {
+
+  return customFetch<CustomerDetail>(getGetCustomerUrl(customerId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCustomerQueryKey = (customerId: string,) => {
+    return [
+    `/api/customers/${customerId}`
+    ] as const;
+    }
+
+
+export const getGetCustomerQueryOptions = <TData = Awaited<ReturnType<typeof getCustomer>>, TError = ErrorType<ErrorResponse>>(customerId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCustomer>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCustomerQueryKey(customerId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCustomer>>> = ({ signal }) => getCustomer(customerId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: customerId !== null && customerId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCustomer>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCustomerQueryResult = NonNullable<Awaited<ReturnType<typeof getCustomer>>>
+export type GetCustomerQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get customer by ID with financial accounts
+ */
+
+export function useGetCustomer<TData = Awaited<ReturnType<typeof getCustomer>>, TError = ErrorType<ErrorResponse>>(
+ customerId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCustomer>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCustomerQueryOptions(customerId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListFinancialAccountsUrl = (params?: ListFinancialAccountsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/financial-accounts?${stringifiedParams}` : `/api/financial-accounts`
+}
+
+/**
+ * @summary List financial accounts, optionally filtered by customer
+ */
+export const listFinancialAccounts = async (params?: ListFinancialAccountsParams, options?: RequestInit): Promise<FinancialAccount[]> => {
+
+  return customFetch<FinancialAccount[]>(getListFinancialAccountsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListFinancialAccountsQueryKey = (params?: ListFinancialAccountsParams,) => {
+    return [
+    `/api/financial-accounts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListFinancialAccountsQueryOptions = <TData = Awaited<ReturnType<typeof listFinancialAccounts>>, TError = ErrorType<unknown>>(params?: ListFinancialAccountsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listFinancialAccounts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListFinancialAccountsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listFinancialAccounts>>> = ({ signal }) => listFinancialAccounts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listFinancialAccounts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListFinancialAccountsQueryResult = NonNullable<Awaited<ReturnType<typeof listFinancialAccounts>>>
+export type ListFinancialAccountsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List financial accounts, optionally filtered by customer
+ */
+
+export function useListFinancialAccounts<TData = Awaited<ReturnType<typeof listFinancialAccounts>>, TError = ErrorType<unknown>>(
+ params?: ListFinancialAccountsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listFinancialAccounts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListFinancialAccountsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetFinancialAccountUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/financial-accounts/${accountId}`
+}
+
+/**
+ * @summary Get financial account by ID with merchants
+ */
+export const getFinancialAccount = async (accountId: string, options?: RequestInit): Promise<FinancialAccountDetail> => {
+
+  return customFetch<FinancialAccountDetail>(getGetFinancialAccountUrl(accountId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFinancialAccountQueryKey = (accountId: string,) => {
+    return [
+    `/api/financial-accounts/${accountId}`
+    ] as const;
+    }
+
+
+export const getGetFinancialAccountQueryOptions = <TData = Awaited<ReturnType<typeof getFinancialAccount>>, TError = ErrorType<ErrorResponse>>(accountId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFinancialAccount>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFinancialAccountQueryKey(accountId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFinancialAccount>>> = ({ signal }) => getFinancialAccount(accountId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: accountId !== null && accountId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFinancialAccount>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFinancialAccountQueryResult = NonNullable<Awaited<ReturnType<typeof getFinancialAccount>>>
+export type GetFinancialAccountQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get financial account by ID with merchants
+ */
+
+export function useGetFinancialAccount<TData = Awaited<ReturnType<typeof getFinancialAccount>>, TError = ErrorType<ErrorResponse>>(
+ accountId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFinancialAccount>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFinancialAccountQueryOptions(accountId,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

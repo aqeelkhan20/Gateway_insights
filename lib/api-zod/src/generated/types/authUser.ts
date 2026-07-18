@@ -14,4 +14,6 @@ export interface AuthUser {
   displayName: string;
   /** @nullable */
   merchantId?: string | null;
+  /** @nullable */
+  customerId?: string | null;
 }

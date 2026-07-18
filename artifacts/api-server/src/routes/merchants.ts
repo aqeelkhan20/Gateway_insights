@@ -1,63 +1,70 @@
 import { Router } from "express";
 import { db, merchantsTable, terminalsTable } from "@workspace/db";
-import { eq, ilike, and, count, sql } from "drizzle-orm";
+import { eq, ilike, and, count, inArray } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth";
+import { getCustomerMerchantIds } from "../lib/customer-scope";
 
 const router = Router();
 
 router.get("/merchants", requireAuth, async (req, res) => {
-  const { search, status } = req.query as { search?: string; status?: string };
+  const { search, status, financialAccountId } = req.query as {
+    search?: string;
+    status?: string;
+    financialAccountId?: string;
+  };
 
   try {
     let query = db.select().from(merchantsTable).$dynamic();
     const conditions = [];
 
-    // Merchant users can only see their own merchant
     if (req.session.role === "merchant" && req.session.merchantId) {
       conditions.push(eq(merchantsTable.id, req.session.merchantId));
+    } else if (req.session.role === "customer" && req.session.customerId) {
+      const merchantIds = await getCustomerMerchantIds(req.session.customerId);
+      if (merchantIds.length === 0) {
+        res.json([]);
+        return;
+      }
+      conditions.push(inArray(merchantsTable.id, merchantIds));
     }
 
     if (search) {
-      conditions.push(ilike(merchantsTable.name, `%${search}%`));
+      conditions.push(ilike(merchantsTable.commercialName, `%${search}%`));
     }
-
     if (status && ["active", "inactive", "suspended"].includes(status)) {
       conditions.push(eq(merchantsTable.status, status as "active" | "inactive" | "suspended"));
     }
-
-    if (conditions.length > 0) {
-      query = query.where(and(...conditions));
+    if (financialAccountId) {
+      conditions.push(eq(merchantsTable.financialAccountId, financialAccountId));
     }
+
+    if (conditions.length > 0) query = query.where(and(...conditions));
 
     const merchants = await query;
 
-    // Count terminals per merchant
     const terminalCounts = await db
       .select({ merchantId: terminalsTable.merchantId, cnt: count() })
       .from(terminalsTable)
       .groupBy(terminalsTable.merchantId);
-
     const countMap = new Map(terminalCounts.map((t) => [t.merchantId, Number(t.cnt)]));
 
-    const result = merchants.map((m) => ({
-      id: m.id,
-      name: m.name,
-      mid: m.mid,
-      status: m.status,
-      category: m.category,
-      contactEmail: m.contactEmail ?? null,
-      contactPhone: m.contactPhone ?? null,
-      address: m.address ?? null,
-      settlementCurrency: m.settlementCurrency,
-      settlementAccountName: m.settlementAccountName ?? null,
-      settlementAccountNumber: m.settlementAccountNumber ?? null,
-      dailyTransactionLimit: m.dailyTransactionLimit ? Number(m.dailyTransactionLimit) : null,
-      monthlyTransactionLimit: m.monthlyTransactionLimit ? Number(m.monthlyTransactionLimit) : null,
-      createdAt: m.createdAt.toISOString(),
-      terminalCount: countMap.get(m.id) ?? 0,
-    }));
-
-    res.json(result);
+    res.json(
+      merchants.map((m) => ({
+        id: m.id,
+        financialAccountId: m.financialAccountId,
+        mid: m.mid,
+        mcc: m.mcc,
+        status: m.status,
+        legalName: m.legalName,
+        commercialName: m.commercialName,
+        legalContactEmail: m.legalContactEmail ?? null,
+        legalContactPhone: m.legalContactPhone ?? null,
+        commercialContactEmail: m.commercialContactEmail ?? null,
+        commercialContactPhone: m.commercialContactPhone ?? null,
+        createdAt: m.createdAt.toISOString(),
+        terminalCount: countMap.get(m.id) ?? 0,
+      })),
+    );
   } catch (err) {
     req.log.error({ err }, "List merchants error");
     res.status(500).json({ error: "Internal server error" });
@@ -67,41 +74,50 @@ router.get("/merchants", requireAuth, async (req, res) => {
 router.get("/merchants/:merchantId", requireAuth, async (req, res) => {
   const { merchantId } = req.params;
 
-  // Merchant users can only access their own merchant
   if (req.session.role === "merchant" && req.session.merchantId !== merchantId) {
     res.status(403).json({ error: "Insufficient permissions" });
     return;
   }
 
+  if (req.session.role === "customer" && req.session.customerId) {
+    const merchantIds = await getCustomerMerchantIds(req.session.customerId);
+    if (!merchantIds.includes(merchantId)) {
+      res.status(403).json({ error: "Insufficient permissions" });
+      return;
+    }
+  }
+
   try {
-    const [merchant] = await db.select().from(merchantsTable).where(eq(merchantsTable.id, merchantId)).limit(1);
+    const [merchant] = await db
+      .select()
+      .from(merchantsTable)
+      .where(eq(merchantsTable.id, merchantId))
+      .limit(1);
 
     if (!merchant) {
       res.status(404).json({ error: "Merchant not found" });
       return;
     }
 
-    const [terminalCount] = await db
+    const [termCount] = await db
       .select({ cnt: count() })
       .from(terminalsTable)
       .where(eq(terminalsTable.merchantId, merchantId));
 
     res.json({
       id: merchant.id,
-      name: merchant.name,
+      financialAccountId: merchant.financialAccountId,
       mid: merchant.mid,
+      mcc: merchant.mcc,
       status: merchant.status,
-      category: merchant.category,
-      contactEmail: merchant.contactEmail ?? null,
-      contactPhone: merchant.contactPhone ?? null,
-      address: merchant.address ?? null,
-      settlementCurrency: merchant.settlementCurrency,
-      settlementAccountName: merchant.settlementAccountName ?? null,
-      settlementAccountNumber: merchant.settlementAccountNumber ?? null,
-      dailyTransactionLimit: merchant.dailyTransactionLimit ? Number(merchant.dailyTransactionLimit) : null,
-      monthlyTransactionLimit: merchant.monthlyTransactionLimit ? Number(merchant.monthlyTransactionLimit) : null,
+      legalName: merchant.legalName,
+      commercialName: merchant.commercialName,
+      legalContactEmail: merchant.legalContactEmail ?? null,
+      legalContactPhone: merchant.legalContactPhone ?? null,
+      commercialContactEmail: merchant.commercialContactEmail ?? null,
+      commercialContactPhone: merchant.commercialContactPhone ?? null,
       createdAt: merchant.createdAt.toISOString(),
-      terminalCount: Number(terminalCount?.cnt ?? 0),
+      terminalCount: Number(termCount?.cnt ?? 0),
     });
   } catch (err) {
     req.log.error({ err }, "Get merchant error");

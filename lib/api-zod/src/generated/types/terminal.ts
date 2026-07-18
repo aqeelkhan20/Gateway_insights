@@ -5,24 +5,21 @@
  * Payment Gateway Merchant Portal API
  * OpenAPI spec version: 0.1.0
  */
-import type { TerminalStatus } from './terminalStatus';
+import type { TerminalManufacturer } from './terminalManufacturer';
 
 export interface Terminal {
   id: string;
-  /** Terminal identification number (TID) */
+  /** Terminal Identification Number (TID) */
   terminalId: string;
   merchantId: string;
   merchantName: string;
-  model: string;
-  /** @nullable */
-  serialNumber?: string | null;
-  status: TerminalStatus;
   /** @nullable */
   location?: string | null;
   /** @nullable */
-  softwareVersion?: string | null;
+  installedAt?: Date | null;
+  manufacturer: TerminalManufacturer;
+  model: string;
   /** @nullable */
-  lastSeenAt?: Date | null;
-  supportedPaymentMethods?: string[];
+  serialNumber?: string | null;
   createdAt: Date;
 }

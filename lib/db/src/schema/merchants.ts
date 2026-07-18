@@ -1,21 +1,20 @@
-import { pgTable, text, uuid, timestamp, numeric } from "drizzle-orm/pg-core";
+import { pgTable, text, uuid, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+import { financialAccountsTable } from "./financial_accounts";
 
 export const merchantsTable = pgTable("merchants", {
   id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull(),
+  financialAccountId: uuid("financial_account_id").notNull().references(() => financialAccountsTable.id),
   mid: text("mid").notNull().unique(),
+  mcc: text("mcc").notNull(),
   status: text("status", { enum: ["active", "inactive", "suspended"] }).notNull().default("active"),
-  category: text("category").notNull(),
-  contactEmail: text("contact_email"),
-  contactPhone: text("contact_phone"),
-  address: text("address"),
-  settlementCurrency: text("settlement_currency").notNull().default("USD"),
-  settlementAccountName: text("settlement_account_name"),
-  settlementAccountNumber: text("settlement_account_number"),
-  dailyTransactionLimit: numeric("daily_transaction_limit"),
-  monthlyTransactionLimit: numeric("monthly_transaction_limit"),
+  legalName: text("legal_name").notNull(),
+  commercialName: text("commercial_name").notNull(),
+  legalContactEmail: text("legal_contact_email"),
+  legalContactPhone: text("legal_contact_phone"),
+  commercialContactEmail: text("commercial_contact_email"),
+  commercialContactPhone: text("commercial_contact_phone"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

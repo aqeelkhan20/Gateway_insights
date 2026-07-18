@@ -25,6 +25,7 @@ router.post("/auth/login", async (req, res) => {
     req.session.userId = user.id;
     req.session.role = user.role;
     req.session.merchantId = user.merchantId ?? undefined;
+    req.session.customerId = user.customerId ?? undefined;
 
     res.json({
       id: user.id,
@@ -32,6 +33,7 @@ router.post("/auth/login", async (req, res) => {
       role: user.role,
       displayName: user.displayName,
       merchantId: user.merchantId ?? null,
+      customerId: user.customerId ?? null,
     });
   } catch (err) {
     req.log.error({ err }, "Login error");
@@ -61,6 +63,7 @@ router.get("/auth/me", requireAuth, async (req, res) => {
       role: user.role,
       displayName: user.displayName,
       merchantId: user.merchantId ?? null,
+      customerId: user.customerId ?? null,
     });
   } catch (err) {
     req.log.error({ err }, "Get me error");

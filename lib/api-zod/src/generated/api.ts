@@ -9,7 +9,6 @@ import * as zod from 'zod';
 
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -28,9 +27,10 @@ export const LoginBody = zod.object({
 export const LoginResponse = zod.object({
   "id": zod.string(),
   "username": zod.string(),
-  "role": zod.enum(['merchant', 'backoffice']),
+  "role": zod.enum(['merchant', 'backoffice', 'customer']),
   "displayName": zod.string(),
-  "merchantId": zod.string().nullish()
+  "merchantId": zod.string().nullish(),
+  "customerId": zod.string().nullish()
 })
 
 
@@ -48,9 +48,133 @@ export const LogoutResponse = zod.object({
 export const GetMeResponse = zod.object({
   "id": zod.string(),
   "username": zod.string(),
-  "role": zod.enum(['merchant', 'backoffice']),
+  "role": zod.enum(['merchant', 'backoffice', 'customer']),
   "displayName": zod.string(),
-  "merchantId": zod.string().nullish()
+  "merchantId": zod.string().nullish(),
+  "customerId": zod.string().nullish()
+})
+
+
+/**
+ * @summary List all customers (backoffice only)
+ */
+export const ListCustomersQueryParams = zod.object({
+  "search": zod.coerce.string().optional()
+})
+
+export const ListCustomersResponseItem = zod.object({
+  "id": zod.string(),
+  "legalName": zod.string(),
+  "commercialName": zod.string(),
+  "address": zod.string().nullish(),
+  "contactEmail": zod.string().nullish(),
+  "contactPhone": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "financialAccountCount": zod.number()
+})
+export const ListCustomersResponse = zod.array(ListCustomersResponseItem)
+
+
+/**
+ * @summary Get customer by ID with financial accounts
+ */
+export const GetCustomerParams = zod.object({
+  "customerId": zod.coerce.string()
+})
+
+export const GetCustomerResponse = zod.object({
+  "id": zod.string(),
+  "legalName": zod.string(),
+  "commercialName": zod.string(),
+  "address": zod.string().nullish(),
+  "contactEmail": zod.string().nullish(),
+  "contactPhone": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "financialAccounts": zod.array(zod.object({
+  "id": zod.string(),
+  "customerId": zod.string(),
+  "customerName": zod.string(),
+  "name": zod.string(),
+  "currency": zod.string(),
+  "balance": zod.number(),
+  "status": zod.enum(['active', 'inactive', 'suspended']),
+  "legalAddress": zod.string().nullish(),
+  "legalContactEmail": zod.string().nullish(),
+  "legalContactPhone": zod.string().nullish(),
+  "commercialAddress": zod.string().nullish(),
+  "commercialContactEmail": zod.string().nullish(),
+  "commercialContactPhone": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "merchantCount": zod.number()
+}))
+})
+
+
+/**
+ * @summary List financial accounts, optionally filtered by customer
+ */
+export const ListFinancialAccountsQueryParams = zod.object({
+  "customerId": zod.coerce.string().optional(),
+  "status": zod.enum(['active', 'inactive', 'suspended']).optional()
+})
+
+export const ListFinancialAccountsResponseItem = zod.object({
+  "id": zod.string(),
+  "customerId": zod.string(),
+  "customerName": zod.string(),
+  "name": zod.string(),
+  "currency": zod.string(),
+  "balance": zod.number(),
+  "status": zod.enum(['active', 'inactive', 'suspended']),
+  "legalAddress": zod.string().nullish(),
+  "legalContactEmail": zod.string().nullish(),
+  "legalContactPhone": zod.string().nullish(),
+  "commercialAddress": zod.string().nullish(),
+  "commercialContactEmail": zod.string().nullish(),
+  "commercialContactPhone": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "merchantCount": zod.number()
+})
+export const ListFinancialAccountsResponse = zod.array(ListFinancialAccountsResponseItem)
+
+
+/**
+ * @summary Get financial account by ID with merchants
+ */
+export const GetFinancialAccountParams = zod.object({
+  "accountId": zod.coerce.string()
+})
+
+export const GetFinancialAccountResponse = zod.object({
+  "id": zod.string(),
+  "customerId": zod.string(),
+  "customerName": zod.string(),
+  "name": zod.string(),
+  "currency": zod.string(),
+  "balance": zod.number(),
+  "status": zod.enum(['active', 'inactive', 'suspended']),
+  "legalAddress": zod.string().nullish(),
+  "legalContactEmail": zod.string().nullish(),
+  "legalContactPhone": zod.string().nullish(),
+  "commercialAddress": zod.string().nullish(),
+  "commercialContactEmail": zod.string().nullish(),
+  "commercialContactPhone": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "merchants": zod.array(zod.object({
+  "id": zod.string(),
+  "financialAccountId": zod.string(),
+  "mid": zod.string().describe('Merchant Identification Number'),
+  "mcc": zod.string().describe('Merchant Category Code (4-digit ISO 18245)'),
+  "status": zod.enum(['active', 'inactive', 'suspended']),
+  "legalName": zod.string(),
+  "commercialName": zod.string(),
+  "legalContactEmail": zod.string().nullish(),
+  "legalContactPhone": zod.string().nullish(),
+  "commercialContactEmail": zod.string().nullish(),
+  "commercialContactPhone": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "terminalCount": zod.number()
+}))
 })
 
 
@@ -59,25 +183,24 @@ export const GetMeResponse = zod.object({
  */
 export const ListMerchantsQueryParams = zod.object({
   "search": zod.coerce.string().optional(),
-  "status": zod.enum(['active', 'inactive', 'suspended']).optional()
+  "status": zod.enum(['active', 'inactive', 'suspended']).optional(),
+  "financialAccountId": zod.coerce.string().optional()
 })
 
 export const ListMerchantsResponseItem = zod.object({
   "id": zod.string(),
-  "name": zod.string(),
+  "financialAccountId": zod.string(),
   "mid": zod.string().describe('Merchant Identification Number'),
+  "mcc": zod.string().describe('Merchant Category Code (4-digit ISO 18245)'),
   "status": zod.enum(['active', 'inactive', 'suspended']),
-  "category": zod.string().describe('Merchant category code description'),
-  "contactEmail": zod.string().nullish(),
-  "contactPhone": zod.string().nullish(),
-  "address": zod.string().nullish(),
-  "settlementCurrency": zod.string(),
-  "settlementAccountName": zod.string().nullish(),
-  "settlementAccountNumber": zod.string().nullish(),
-  "dailyTransactionLimit": zod.number().nullish(),
-  "monthlyTransactionLimit": zod.number().nullish(),
+  "legalName": zod.string(),
+  "commercialName": zod.string(),
+  "legalContactEmail": zod.string().nullish(),
+  "legalContactPhone": zod.string().nullish(),
+  "commercialContactEmail": zod.string().nullish(),
+  "commercialContactPhone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
-  "terminalCount": zod.number().optional()
+  "terminalCount": zod.number()
 })
 export const ListMerchantsResponse = zod.array(ListMerchantsResponseItem)
 
@@ -91,20 +214,18 @@ export const GetMerchantParams = zod.object({
 
 export const GetMerchantResponse = zod.object({
   "id": zod.string(),
-  "name": zod.string(),
+  "financialAccountId": zod.string(),
   "mid": zod.string().describe('Merchant Identification Number'),
+  "mcc": zod.string().describe('Merchant Category Code (4-digit ISO 18245)'),
   "status": zod.enum(['active', 'inactive', 'suspended']),
-  "category": zod.string().describe('Merchant category code description'),
-  "contactEmail": zod.string().nullish(),
-  "contactPhone": zod.string().nullish(),
-  "address": zod.string().nullish(),
-  "settlementCurrency": zod.string(),
-  "settlementAccountName": zod.string().nullish(),
-  "settlementAccountNumber": zod.string().nullish(),
-  "dailyTransactionLimit": zod.number().nullish(),
-  "monthlyTransactionLimit": zod.number().nullish(),
+  "legalName": zod.string(),
+  "commercialName": zod.string(),
+  "legalContactEmail": zod.string().nullish(),
+  "legalContactPhone": zod.string().nullish(),
+  "commercialContactEmail": zod.string().nullish(),
+  "commercialContactPhone": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
-  "terminalCount": zod.number().optional()
+  "terminalCount": zod.number()
 })
 
 
@@ -112,22 +233,19 @@ export const GetMerchantResponse = zod.object({
  * @summary List terminals, optionally filtered by merchant
  */
 export const ListTerminalsQueryParams = zod.object({
-  "merchantId": zod.coerce.string().optional(),
-  "status": zod.enum(['online', 'offline', 'maintenance']).optional()
+  "merchantId": zod.coerce.string().optional()
 })
 
 export const ListTerminalsResponseItem = zod.object({
   "id": zod.string(),
-  "terminalId": zod.string().describe('Terminal identification number (TID)'),
+  "terminalId": zod.string().describe('Terminal Identification Number (TID)'),
   "merchantId": zod.string(),
   "merchantName": zod.string(),
+  "location": zod.string().nullish(),
+  "installedAt": zod.coerce.date().nullish(),
+  "manufacturer": zod.enum(['OMA', 'AMP', 'VPOS']),
   "model": zod.string(),
   "serialNumber": zod.string().nullish(),
-  "status": zod.enum(['online', 'offline', 'maintenance']),
-  "location": zod.string().nullish(),
-  "softwareVersion": zod.string().nullish(),
-  "lastSeenAt": zod.coerce.date().nullish(),
-  "supportedPaymentMethods": zod.array(zod.string()).optional(),
   "createdAt": zod.coerce.date()
 })
 export const ListTerminalsResponse = zod.array(ListTerminalsResponseItem)
@@ -142,16 +260,14 @@ export const GetTerminalParams = zod.object({
 
 export const GetTerminalResponse = zod.object({
   "id": zod.string(),
-  "terminalId": zod.string().describe('Terminal identification number (TID)'),
+  "terminalId": zod.string().describe('Terminal Identification Number (TID)'),
   "merchantId": zod.string(),
   "merchantName": zod.string(),
+  "location": zod.string().nullish(),
+  "installedAt": zod.coerce.date().nullish(),
+  "manufacturer": zod.enum(['OMA', 'AMP', 'VPOS']),
   "model": zod.string(),
   "serialNumber": zod.string().nullish(),
-  "status": zod.enum(['online', 'offline', 'maintenance']),
-  "location": zod.string().nullish(),
-  "softwareVersion": zod.string().nullish(),
-  "lastSeenAt": zod.coerce.date().nullish(),
-  "supportedPaymentMethods": zod.array(zod.string()).optional(),
   "createdAt": zod.coerce.date()
 })
 

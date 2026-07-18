@@ -6,9 +6,10 @@ export const usersTable = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   username: text("username").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
-  role: text("role", { enum: ["merchant", "backoffice"] }).notNull(),
+  role: text("role", { enum: ["merchant", "backoffice", "customer"] }).notNull(),
   displayName: text("display_name").notNull(),
   merchantId: uuid("merchant_id"),
+  customerId: uuid("customer_id"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

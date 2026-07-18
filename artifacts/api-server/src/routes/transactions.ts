@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db, transactionsTable, merchantsTable, terminalsTable } from "@workspace/db";
 import { eq, and, gte, lte, count, sql, inArray } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth";
+import { getCustomerMerchantIds } from "../lib/customer-scope";
 
 const router = Router();
 
@@ -24,23 +25,26 @@ router.get("/transactions", requireAuth, async (req, res) => {
   try {
     const conditions = [];
 
-    // Merchant users can only see their own transactions
     if (req.session.role === "merchant" && req.session.merchantId) {
       conditions.push(eq(transactionsTable.merchantId, req.session.merchantId));
+    } else if (req.session.role === "customer" && req.session.customerId) {
+      const merchantIds = await getCustomerMerchantIds(req.session.customerId);
+      if (merchantIds.length === 0) {
+        res.json({ data: [], total: 0, page: pageNum, pageSize: pageSizeNum });
+        return;
+      }
+      conditions.push(inArray(transactionsTable.merchantId, merchantIds));
     } else if (merchantId) {
       conditions.push(eq(transactionsTable.merchantId, merchantId));
     }
 
     if (terminalId) {
-      // terminalId from the query param is the human-readable TID (e.g. "TID-APEX-001"),
-      // but transactionsTable.terminalId is a UUID FK — resolve it first.
       const matchedTerminals = await db
         .select({ id: terminalsTable.id })
         .from(terminalsTable)
         .where(eq(terminalsTable.terminalId, terminalId));
       const terminalUuids = matchedTerminals.map((t) => t.id);
       if (terminalUuids.length === 0) {
-        // No terminal matches — return empty result immediately
         res.json({ data: [], total: 0, page: pageNum, pageSize: pageSizeNum });
         return;
       }
@@ -82,20 +86,19 @@ router.get("/transactions", requireAuth, async (req, res) => {
       .limit(pageSizeNum)
       .offset(offset);
 
-    // Get merchant and terminal info
-    const merchantIds = [...new Set(transactions.map((t) => t.merchantId))];
-    const terminalIds = [...new Set(transactions.map((t) => t.terminalId))];
+    const txMerchantIds = [...new Set(transactions.map((t) => t.merchantId))];
+    const txTerminalIds = [...new Set(transactions.map((t) => t.terminalId))];
 
     const [merchants, terminals] = await Promise.all([
-      merchantIds.length > 0
-        ? db.select({ id: merchantsTable.id, name: merchantsTable.name }).from(merchantsTable)
+      txMerchantIds.length > 0
+        ? db.select({ id: merchantsTable.id, commercialName: merchantsTable.commercialName }).from(merchantsTable)
         : Promise.resolve([]),
-      terminalIds.length > 0
+      txTerminalIds.length > 0
         ? db.select({ id: terminalsTable.id, terminalId: terminalsTable.terminalId }).from(terminalsTable)
         : Promise.resolve([]),
     ]);
 
-    const merchantMap = new Map(merchants.map((m) => [m.id, m.name]));
+    const merchantMap = new Map(merchants.map((m) => [m.id, m.commercialName]));
     const terminalMap = new Map(terminals.map((t) => [t.id, t.terminalId]));
 
     const data = transactions.map((t) => ({
@@ -145,14 +148,21 @@ router.get("/transactions/:transactionId", requireAuth, async (req, res) => {
       return;
     }
 
-    // Merchant users can only see their own transactions
     if (req.session.role === "merchant" && req.session.merchantId !== transaction.merchantId) {
       res.status(403).json({ error: "Insufficient permissions" });
       return;
     }
 
+    if (req.session.role === "customer" && req.session.customerId) {
+      const merchantIds = await getCustomerMerchantIds(req.session.customerId);
+      if (!merchantIds.includes(transaction.merchantId)) {
+        res.status(403).json({ error: "Insufficient permissions" });
+        return;
+      }
+    }
+
     const [[merchant], [terminal]] = await Promise.all([
-      db.select({ name: merchantsTable.name }).from(merchantsTable).where(eq(merchantsTable.id, transaction.merchantId)).limit(1),
+      db.select({ name: merchantsTable.commercialName }).from(merchantsTable).where(eq(merchantsTable.id, transaction.merchantId)).limit(1),
       db.select({ terminalId: terminalsTable.terminalId }).from(terminalsTable).where(eq(terminalsTable.id, transaction.terminalId)).limit(1),
     ]);
 
@@ -160,7 +170,7 @@ router.get("/transactions/:transactionId", requireAuth, async (req, res) => {
       id: transaction.id,
       referenceId: transaction.referenceId,
       merchantId: transaction.merchantId,
-      merchantName: merchant?.name ?? "Unknown",
+      merchantName: merchant?.commercialName ?? "Unknown",
       terminalId: transaction.terminalId,
       terminalTid: terminal?.terminalId ?? "Unknown",
       amount: Number(transaction.amount),

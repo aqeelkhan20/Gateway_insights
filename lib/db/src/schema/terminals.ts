@@ -1,18 +1,17 @@
 import { pgTable, text, uuid, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+import { merchantsTable } from "./merchants";
 
 export const terminalsTable = pgTable("terminals", {
   id: uuid("id").primaryKey().defaultRandom(),
+  merchantId: uuid("merchant_id").notNull().references(() => merchantsTable.id),
   terminalId: text("terminal_id").notNull().unique(),
-  merchantId: uuid("merchant_id").notNull(),
+  location: text("location"),
+  installedAt: timestamp("installed_at"),
+  manufacturer: text("manufacturer", { enum: ["OMA", "AMP", "VPOS"] }).notNull(),
   model: text("model").notNull(),
   serialNumber: text("serial_number"),
-  status: text("status", { enum: ["online", "offline", "maintenance"] }).notNull().default("online"),
-  location: text("location"),
-  softwareVersion: text("software_version"),
-  lastSeenAt: timestamp("last_seen_at"),
-  supportedPaymentMethods: text("supported_payment_methods").array().notNull().default([]),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
