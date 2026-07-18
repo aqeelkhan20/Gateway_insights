@@ -59,7 +59,7 @@ export default function Login() {
         {/* Left brand panel */}
         <div
           className="hidden lg:flex lg:w-1/2 flex-col justify-between p-14"
-          style={{ background: "linear-gradient(150deg, #002057 0%, #002855 55%, #8B0A1E 100%)" }}
+          style={{ background: "linear-gradient(150deg, #4A0010 0%, #7B0D1E 50%, #C8102E 100%)" }}
         >
           {/* White mark + wordmark */}
           <div className="flex items-center gap-4">

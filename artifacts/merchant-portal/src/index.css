@@ -117,19 +117,19 @@
   --input: 220 15% 88%;
   --ring: 350 85% 42%;             /* CBQ red focus rings */
 
-  /* Sidebar: CBQ deep navy #002855 → HSL 212 100% 17% */
-  --sidebar: 212 100% 17%;
+  /* Sidebar: deep burgundy */
+  --sidebar: 350 80% 18%;
   --sidebar-foreground: 0 0% 96%;
-  --sidebar-border: 212 80% 22%;
+  --sidebar-border: 350 60% 24%;
   --sidebar-primary: 350 85% 42%;           /* CBQ red active state */
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 212 80% 23%;            /* hover state */
+  --sidebar-accent: 350 60% 25%;            /* hover state */
   --sidebar-accent-foreground: 0 0% 96%;
   --sidebar-ring: 350 85% 42%;
 
   /* Charts – CBQ palette */
-  --chart-1: 350 85% 42%;          /* CBQ red */
-  --chart-2: 212 100% 30%;         /* CBQ navy */
+  --chart-1: 350 85% 42%;          /* CBQ crimson */
+  --chart-2: 350 60% 32%;          /* dark wine */
   --chart-3: 142 71% 40%;          /* success green */
   --chart-4: 38 92% 50%;           /* amber */
   --chart-5: 350 50% 65%;          /* rose-burgundy */
