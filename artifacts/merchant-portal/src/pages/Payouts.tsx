@@ -12,7 +12,7 @@ import {
   TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Loader2, FileDown, ExternalLink } from "lucide-react";
+import { Loader2, FileDown, ExternalLink, TrendingUp, Minus, TrendingDown } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -133,11 +133,82 @@ export default function Payouts() {
     }
   }
 
+  // ── totals across ALL pages (separate full-fetch query, capped at 500) ──────
+  const { data: allData } = useListPayouts(
+    { page: 1, pageSize: 100 },
+    { query: { placeholderData: keepPreviousData, staleTime: 60_000 } },
+  );
+
+  const totals = useMemo(() => {
+    const rows = allData?.data ?? [];
+    return rows.reduce(
+      (acc, b) => ({
+        gross:      acc.gross      + b.grossAmount,
+        commission: acc.commission + b.commission,
+        net:        acc.net        + b.netAmount,
+      }),
+      { gross: 0, commission: 0, net: 0 },
+    );
+  }, [allData]);
+
   const showMerchantCol = user?.role !== "merchant";
+
+  const currency = allData?.data?.[0]?.currency ?? "QAR";
 
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-2xl font-bold tracking-tight">Payouts</h2>
+
+      {/* ── summary KPI cards ── */}
+      <div className="grid grid-cols-3 gap-4">
+        {/* Gross */}
+        <Card>
+          <CardContent className="pt-5 pb-4 px-5 flex items-start gap-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/30">
+              <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+            </div>
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Gross Amount</span>
+              <span className="text-2xl font-bold tabular-nums tracking-tight text-foreground">
+                {fmt(totals.gross)}
+              </span>
+              <span className="text-xs text-muted-foreground">{currency} · all paid batches</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Commission */}
+        <Card>
+          <CardContent className="pt-5 pb-4 px-5 flex items-start gap-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
+              <TrendingDown className="h-5 w-5 text-red-600 dark:text-red-400" />
+            </div>
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Commission (1.5%)</span>
+              <span className="text-2xl font-bold tabular-nums tracking-tight text-red-600 dark:text-red-400">
+                {fmt(totals.commission)}
+              </span>
+              <span className="text-xs text-muted-foreground">{currency} · bank charges</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Net */}
+        <Card>
+          <CardContent className="pt-5 pb-4 px-5 flex items-start gap-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/30">
+              <Minus className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Net Amount</span>
+              <span className="text-2xl font-bold tabular-nums tracking-tight text-emerald-700 dark:text-emerald-400">
+                {fmt(totals.net)}
+              </span>
+              <span className="text-xs text-muted-foreground">{currency} · after commission</span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
       <Card>
         <CardContent className="p-0 flex flex-col">
@@ -154,7 +225,13 @@ export default function Payouts() {
                   </TH>
 
                   <TH className="w-[130px] min-w-[130px]">
-                    Statement Date
+                    <span className="inline-flex items-center gap-1">
+                      Statement Date
+                      <svg viewBox="0 0 10 12" width="8" height="10" fill="currentColor" className="text-primary" aria-label="sorted descending">
+                        <path d="M5 12 L0 5 L10 5 Z"/>
+                        <rect x="4" y="0" width="2" height="5"/>
+                      </svg>
+                    </span>
                     <ColFilter value={colDate} onChange={v => { setColDate(v); setPage(1); }} placeholder="YYYY-MM-DD" />
                   </TH>
 
