@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import * as XLSX from "xlsx";
 import visaLogo   from "@/assets/scheme-logos/visa.jpg";
 import masterLogo from "@/assets/scheme-logos/master.jpg";
 import amexLogo   from "@/assets/scheme-logos/amex.png";
@@ -7,6 +8,7 @@ import himyanLogo from "@/assets/scheme-logos/himyan.png";
 import napsLogo   from "@/assets/scheme-logos/naps.png";
 import {
   useListTransactions,
+  listTransactions,
   getListTransactionsQueryKey,
   ListTransactionsStatus,
   ListTransactionsPayoutStatus,
@@ -19,7 +21,7 @@ import {
   TableHeader, TableRow,
 } from "@/components/ui/table";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { Loader2 } from "lucide-react";
+import { Loader2, FileDown } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -191,6 +193,7 @@ export default function Transactions() {
   const [colPayout,     setColPayout]     = useState("");
   const [colPayoutRef,  setColPayoutRef]  = useState("");
   const [colPayoutDate, setColPayoutDate] = useState("");
+  const [isExporting,   setIsExporting]   = useState(false);
 
   const apiParams = {
     page,
@@ -234,6 +237,81 @@ export default function Transactions() {
   }, [txPage, colRef, colMerchant, colTerminal,
       colMethod, colScheme, colIssuer, colAmountMin, colAmountMax, colCurrency,
       colStatus, colPayout, colPayoutRef, colPayoutDate]);
+
+  // ── export — fetches ALL matching pages then applies client-side filters ──────
+  async function exportToExcel() {
+    setIsExporting(true);
+    try {
+      const serverParams = {
+        status:       statusFilter     || undefined,
+        payoutStatus: payoutFilter     || undefined,
+        merchantId:   merchantIdFilter || undefined,
+        terminalId:   terminalIdFilter || undefined,
+        dateFrom:     dateFrom         || undefined,
+        dateTo:       dateTo           || undefined,
+        pageSize:     100,
+      };
+
+      // Fetch page 1 to get total, then fetch remaining pages in parallel
+      const first = await listTransactions({ ...serverParams, page: 1 });
+      const totalPages = Math.ceil(first.total / 100);
+      const rest = totalPages > 1
+        ? await Promise.all(
+            Array.from({ length: totalPages - 1 }, (_, i) =>
+              listTransactions({ ...serverParams, page: i + 2 })
+            )
+          )
+        : [];
+
+      const allRows = [first, ...rest].flatMap(p => p.data ?? []);
+
+      // Re-apply client-side filters
+      const rows = allRows.filter(tx => {
+        if (colRef       && !tx.referenceId.toLowerCase().includes(colRef.toLowerCase()))       return false;
+        if (colMerchant  && !(tx.merchantName  ?? "").toLowerCase().includes(colMerchant.toLowerCase())) return false;
+        if (colTerminal  && !(tx.terminalTid   ?? "").toLowerCase().includes(colTerminal.toLowerCase()))  return false;
+        if (colMethod    && !tx.paymentMethod.toLowerCase().includes(colMethod.toLowerCase()))            return false;
+        if (colScheme    && !(tx.cardScheme    ?? "").toLowerCase().includes(colScheme.toLowerCase()))    return false;
+        if (colIssuer    && !(tx.issuingBank   ?? "").toLowerCase().includes(colIssuer.toLowerCase()))   return false;
+        if (colAmountMin && Number(tx.amount) < Number(colAmountMin)) return false;
+        if (colAmountMax && Number(tx.amount) > Number(colAmountMax)) return false;
+        if (colCurrency  && !tx.currency.toLowerCase().includes(colCurrency.toLowerCase()))              return false;
+        if (colStatus    && !tx.status.toLowerCase().includes(colStatus.toLowerCase()))                  return false;
+        if (colPayout    && !tx.payoutStatus.toLowerCase().includes(colPayout.toLowerCase()))            return false;
+        if (colPayoutRef  && !(tx.payoutReference ?? "").toLowerCase().includes(colPayoutRef.toLowerCase()))  return false;
+        if (colPayoutDate && !(tx.payoutDate ?? "").toLowerCase().includes(colPayoutDate.toLowerCase())) return false;
+        return true;
+      });
+
+      // Map to flat objects with friendly column names
+      const sheetData = rows.map(tx => ({
+        "Reference ID":     tx.referenceId,
+        "Txn Date":         tx.createdAt ? tx.createdAt.replace("T", " ").slice(0, 19) : "",
+        "Merchant":         tx.merchantName ?? "",
+        "Terminal TID":     tx.terminalTid  ?? "",
+        "Method":           METHOD_LABELS[tx.paymentMethod] ?? tx.paymentMethod,
+        "Scheme":           tx.cardScheme   ?? "",
+        "Issuing Bank":     tx.issuingBank  ?? "",
+        "Amount":           Number(tx.amount),
+        "Currency":         tx.currency,
+        "Status":           tx.status,
+        "Payout Status":    tx.payoutStatus,
+        "Payout Reference": tx.payoutReference ?? "",
+        "Payout Date":      tx.payoutDate ?? "",
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(sheetData);
+      // Widen columns automatically
+      ws["!cols"] = Object.keys(sheetData[0] ?? {}).map(k => ({
+        wch: Math.max(k.length, 14),
+      }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Transactions");
+      XLSX.writeFile(wb, `transactions-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    } finally {
+      setIsExporting(false);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -526,8 +604,19 @@ export default function Transactions() {
               </select>
             </div>
 
-            {/* right: prev / next */}
+            {/* right: export + prev / next */}
             <div className="flex gap-2">
+              <Button
+                variant="outline" size="sm"
+                onClick={exportToExcel}
+                disabled={isExporting || isLoading}
+                className="gap-1.5"
+              >
+                {isExporting
+                  ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  : <FileDown className="h-3.5 w-3.5" />}
+                {isExporting ? "Exporting…" : "Export to Excel"}
+              </Button>
               <Button variant="outline" size="sm" disabled={page === 1}
                 onClick={() => setPage(p => p - 1)}>
                 Previous
