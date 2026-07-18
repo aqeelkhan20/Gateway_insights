@@ -221,11 +221,12 @@ export default function Transactions() {
   const [payoutFilter,      setPayoutFilter]      = useState<ListTransactionsPayoutStatus | "">(sp.get("payoutStatus") as ListTransactionsPayoutStatus || "");
   const [merchantIdFilter,  setMerchantIdFilter]  = useState(sp.get("merchantId") || "");
   const [terminalIdFilter,  setTerminalIdFilter]  = useState(sp.get("terminalId") || "");
+  // date range — server-side (applied as WHERE conditions on all pages)
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo,   setDateTo]   = useState("");
 
-  // column-level client-side filters
+  // column-level client-side filters (non-date columns only)
   const [colRef,        setColRef]        = useState("");
-  const [colDateFrom,   setColDateFrom]   = useState("");
-  const [colDateTo,     setColDateTo]     = useState("");
   const [colMerchant,   setColMerchant]   = useState("");
   const [colTerminal,   setColTerminal]   = useState("");
   const [colMethod,     setColMethod]     = useState("");
@@ -236,25 +237,23 @@ export default function Transactions() {
   const [colPayoutRef,  setColPayoutRef]  = useState("");
   const [colPayoutDate, setColPayoutDate] = useState("");
 
+  const apiParams = {
+    page,
+    pageSize,
+    status:       statusFilter    || undefined,
+    payoutStatus: payoutFilter    || undefined,
+    merchantId:   merchantIdFilter || undefined,
+    terminalId:   terminalIdFilter || undefined,
+    dateFrom:     dateFrom        || undefined,
+    dateTo:       dateTo          || undefined,
+  };
+
   const { data: txPage, isLoading, isPlaceholderData } = useListTransactions(
-    {
-      page,
-      pageSize,
-      status:       statusFilter    || undefined,
-      payoutStatus: payoutFilter    || undefined,
-      merchantId:   merchantIdFilter || undefined,
-      terminalId:   terminalIdFilter || undefined,
-    },
+    apiParams,
     {
       query: {
         placeholderData: keepPreviousData,
-        queryKey: getListTransactionsQueryKey({
-          page, pageSize,
-          status:       statusFilter    || undefined,
-          payoutStatus: payoutFilter    || undefined,
-          merchantId:   merchantIdFilter || undefined,
-          terminalId:   terminalIdFilter || undefined,
-        }),
+        queryKey: getListTransactionsQueryKey(apiParams),
       },
     }
   );
@@ -263,12 +262,6 @@ export default function Transactions() {
     if (!txPage?.data) return [];
     return txPage.data.filter(tx => {
       if (colRef && !tx.referenceId.toLowerCase().includes(colRef.toLowerCase())) return false;
-      if (colDateFrom || colDateTo) {
-        // compare only the date portion (YYYY-MM-DD), ignoring time
-        const d = (tx.createdAt ?? "").slice(0, 10);
-        if (colDateFrom && d < colDateFrom) return false;
-        if (colDateTo   && d > colDateTo)   return false;
-      }
       if (colMerchant && !(tx.merchantName  ?? "").toLowerCase().includes(colMerchant.toLowerCase())) return false;
       if (colTerminal && !(tx.terminalTid   ?? "").toLowerCase().includes(colTerminal.toLowerCase()))  return false;
       if (colMethod   && !tx.paymentMethod.toLowerCase().includes(colMethod.toLowerCase()))            return false;
@@ -280,7 +273,7 @@ export default function Transactions() {
       if (colPayoutDate && !(tx.payoutDate ?? "").toLowerCase().includes(colPayoutDate.toLowerCase())) return false;
       return true;
     });
-  }, [txPage, colRef, colDateFrom, colDateTo, colMerchant, colTerminal,
+  }, [txPage, colRef, colMerchant, colTerminal,
       colMethod, colScheme, colIssuer, colStatus, colPayout, colPayoutRef, colPayoutDate]);
 
   return (
@@ -343,7 +336,14 @@ export default function Transactions() {
             className={`overflow-auto rounded-t-md ${isPlaceholderData ? "opacity-50" : ""} transition-opacity duration-200`}
             style={{ maxHeight: "calc(100vh - 310px)" }}
           >
-            <Table style={{ minWidth: 1600, borderCollapse: "separate", borderSpacing: 0 }}>
+            {/*
+              wrapperClassName overrides Table's built-in overflow-auto div so THIS
+              outer div is the sole scroll context — required for sticky <th> to work.
+            */}
+            <Table
+              wrapperClassName="overflow-visible border-0 rounded-none"
+              style={{ minWidth: 1600, borderCollapse: "separate", borderSpacing: 0 }}
+            >
 
               {/* sticky header — each <th> must be sticky individually */}
               <TableHeader>
@@ -357,12 +357,13 @@ export default function Transactions() {
                   <TH className="w-[150px] min-w-[150px]">
                     Txn Date
                     <ColDateRange
-                      from={colDateFrom} to={colDateTo}
-                      onFrom={setColDateFrom} onTo={setColDateTo}
+                      from={dateFrom} to={dateTo}
+                      onFrom={v => { setDateFrom(v); setPage(1); }}
+                      onTo={v   => { setDateTo(v);   setPage(1); }}
                     />
                   </TH>
 
-                  <TH className="min-w-[160px]">
+                  <TH className="w-[80px] min-w-[80px]">
                     Merchant
                     <ColFilter value={colMerchant} onChange={setColMerchant} placeholder="Filter…" />
                   </TH>
