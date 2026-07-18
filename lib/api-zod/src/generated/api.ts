@@ -371,6 +371,7 @@ export const ListPayoutsResponse = zod.object({
   "payoutDate": zod.coerce.date(),
   "merchantId": zod.string(),
   "merchantName": zod.string(),
+  "financialAccountNumber": zod.string().nullish(),
   "transactionCount": zod.number(),
   "grossAmount": zod.number(),
   "commission": zod.number(),

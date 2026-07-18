@@ -492,7 +492,7 @@ export default function Transactions() {
 
                       <TableCell className="p-0">
                         <Cell className="py-1">
-                          <SchemeLogo scheme={tx.cardScheme} />
+                          <SchemeLogo scheme={tx.cardScheme ?? null} />
                         </Cell>
                       </TableCell>
 

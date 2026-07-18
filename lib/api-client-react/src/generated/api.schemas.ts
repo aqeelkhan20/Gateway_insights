@@ -265,6 +265,8 @@ export interface PayoutBatch {
   payoutDate: string;
   merchantId: string;
   merchantName: string;
+  /** @nullable */
+  financialAccountNumber?: string | null;
   transactionCount: number;
   grossAmount: number;
   commission: number;

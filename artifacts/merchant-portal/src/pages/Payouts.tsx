@@ -3,6 +3,7 @@ import * as XLSX from "xlsx";
 import {
   useListPayouts,
   listPayouts,
+  getListPayoutsQueryKey,
 } from "@workspace/api-client-react";
 import { keepPreviousData } from "@tanstack/react-query";
 import { Link } from "wouter";
@@ -91,7 +92,7 @@ export default function Payouts() {
 
   const { data: batchPage, isLoading, isPlaceholderData } = useListPayouts(
     apiParams,
-    { query: { placeholderData: keepPreviousData } },
+    { query: { placeholderData: keepPreviousData, queryKey: getListPayoutsQueryKey(apiParams) } },
   );
 
   // client-side column filtering (date range is server-side)
@@ -130,14 +131,15 @@ export default function Payouts() {
       });
 
       const sheetData = rows.map(b => ({
-        "Payout Reference":  b.payoutReference,
-        "Statement Date":    b.payoutDate ?? "",
-        "Merchant":          b.merchantName,
-        "# Transactions":    b.transactionCount,
-        "Gross Amount":      b.grossAmount,
-        "Commission (1.5%)": b.commission,
-        "Net Amount":        b.netAmount,
-        "Currency":          b.currency,
+        "Payout Reference":     b.payoutReference,
+        "Statement Date":       b.payoutDate ?? "",
+        "Merchant":             b.merchantName,
+        "Financial Account":    b.financialAccountNumber ?? "",
+        "# Transactions":       b.transactionCount,
+        "Gross Amount":         b.grossAmount,
+        "Commission (1.5%)":    b.commission,
+        "Net Amount":           b.netAmount,
+        "Currency":             b.currency,
       }));
 
       const ws = XLSX.utils.json_to_sheet(sheetData);
@@ -151,9 +153,10 @@ export default function Payouts() {
   }
 
   // ── totals across ALL pages (separate full-fetch query, capped at 500) ──────
+  const allParams = { page: 1, pageSize: 100 };
   const { data: allData } = useListPayouts(
-    { page: 1, pageSize: 100 },
-    { query: { placeholderData: keepPreviousData, staleTime: 60_000 } },
+    allParams,
+    { query: { placeholderData: keepPreviousData, staleTime: 60_000, queryKey: getListPayoutsQueryKey(allParams) } },
   );
 
   const totals = useMemo(() => {
@@ -263,6 +266,10 @@ export default function Payouts() {
                     </TH>
                   )}
 
+                  <TH className="w-[160px] min-w-[160px]">
+                    Financial Account
+                  </TH>
+
                   <TH className="w-[90px] min-w-[90px] text-right"># Txns</TH>
 
                   <TH className="w-[140px] min-w-[140px] text-right">Gross Amount</TH>
@@ -284,13 +291,13 @@ export default function Payouts() {
               <TableBody>
                 {isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={showMerchantCol ? 8 : 7} className="text-center py-16">
+                    <TableCell colSpan={showMerchantCol ? 9 : 8} className="text-center py-16">
                       <Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" />
                     </TableCell>
                   </TableRow>
                 ) : filtered.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={showMerchantCol ? 8 : 7} className="text-center py-16 text-muted-foreground text-sm">
+                    <TableCell colSpan={showMerchantCol ? 9 : 8} className="text-center py-16 text-muted-foreground text-sm">
                       No payout batches found.
                     </TableCell>
                   </TableRow>
@@ -323,6 +330,13 @@ export default function Payouts() {
                           <span className="truncate max-w-[140px]" title={b.merchantName}>{b.merchantName}</span>
                         </Cell>
                       )}
+
+                      {/* Financial Account */}
+                      <Cell>
+                        <span className="font-mono text-xs text-muted-foreground">
+                          {b.financialAccountNumber ?? "—"}
+                        </span>
+                      </Cell>
 
                       {/* # Txns */}
                       <Cell className="text-right">

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, transactionsTable, merchantsTable } from "@workspace/db";
+import { db, transactionsTable, merchantsTable, financialAccountsTable } from "@workspace/db";
 import { eq, and, isNotNull, gte, lte, sum, count, sql, inArray } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth";
 import { getCustomerMerchantIds } from "../lib/customer-scope";
@@ -76,29 +76,50 @@ router.get("/payouts", requireAuth, async (req, res) => {
 
     const pageRows = rows.slice(offset, offset + pageSizeNum);
 
-    // Resolve merchant names
+    // Resolve merchant names + financial account numbers
     const merchantIds = [...new Set(pageRows.map((r) => r.merchantId!))];
     const merchants = merchantIds.length > 0
       ? await db
-          .select({ id: merchantsTable.id, commercialName: merchantsTable.commercialName })
+          .select({
+            id:                    merchantsTable.id,
+            commercialName:        merchantsTable.commercialName,
+            financialAccountId:    merchantsTable.financialAccountId,
+          })
           .from(merchantsTable)
           .where(inArray(merchantsTable.id, merchantIds))
       : [];
-    const merchantMap = new Map(merchants.map((m) => [m.id, m.commercialName]));
+
+    const financialAccountIds = [...new Set(merchants.map((m) => m.financialAccountId))];
+    const financialAccounts = financialAccountIds.length > 0
+      ? await db
+          .select({ id: financialAccountsTable.id, accountNumber: financialAccountsTable.accountNumber })
+          .from(financialAccountsTable)
+          .where(inArray(financialAccountsTable.id, financialAccountIds))
+      : [];
+    const faMap = new Map(financialAccounts.map((fa) => [fa.id, fa.accountNumber]));
+
+    const merchantMap = new Map(
+      merchants.map((m) => [m.id, {
+        name:          m.commercialName,
+        accountNumber: faMap.get(m.financialAccountId) ?? null,
+      }])
+    );
 
     const data = pageRows.map((r) => {
       const gross = Number(r.grossAmount ?? 0);
       const commission = Math.round(gross * COMMISSION_RATE * 100) / 100;
+      const merchant = merchantMap.get(r.merchantId!);
       return {
-        payoutReference:  r.payoutReference!,
-        payoutDate:       r.payoutDate ?? "",
-        merchantId:       r.merchantId!,
-        merchantName:     merchantMap.get(r.merchantId!) ?? "Unknown",
-        transactionCount: Number(r.transactionCount),
-        grossAmount:      gross,
+        payoutReference:        r.payoutReference!,
+        payoutDate:             r.payoutDate ?? "",
+        merchantId:             r.merchantId!,
+        merchantName:           merchant?.name ?? "Unknown",
+        financialAccountNumber: merchant?.accountNumber ?? null,
+        transactionCount:       Number(r.transactionCount),
+        grossAmount:            gross,
         commission,
-        netAmount:        Math.round((gross - commission) * 100) / 100,
-        currency:         r.currency ?? "QAR",
+        netAmount:              Math.round((gross - commission) * 100) / 100,
+        currency:               r.currency ?? "QAR",
       };
     });
 
