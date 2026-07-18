@@ -20,7 +20,7 @@ import {
   Table, TableBody, TableCell, TableHead,
   TableHeader, TableRow,
 } from "@/components/ui/table";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { StatusBadge, PayoutBadge } from "@/components/ui/status-badge";
 import { Loader2, FileDown } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -516,7 +516,7 @@ export default function Transactions() {
                       </TableCell>
 
                       <TableCell className="p-0">
-                        <Cell><StatusBadge status={tx.payoutStatus} /></Cell>
+                        <Cell><PayoutBadge status={tx.payoutStatus} /></Cell>
                       </TableCell>
 
                       <TableCell className="p-0">
