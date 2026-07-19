@@ -1,0 +1,27 @@
+kind = "slides"
+previewPath = "/cbq-merchant-portal-deck/"
+title = "CBQ Merchant Portal – Management Deck"
+version = "1.0.0"
+id = "artifacts/cbq-merchant-portal-deck"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/cbq-merchant-portal-deck/" ]
+localPort = 25939
+
+[services.development]
+run = "pnpm --filter @workspace/cbq-merchant-portal-deck run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/cbq-merchant-portal-deck", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/cbq-merchant-portal-deck/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25939"
+BASE_PATH = "/cbq-merchant-portal-deck/"
