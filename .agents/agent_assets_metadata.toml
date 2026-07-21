@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "CdUOqhW8u9_9pzWHszWR2"
+uri = "file://attached_assets/CBQ_Merchant_Portal_BRD.docx"
+type = "word_document"
+title = "CBQ Merchant Portal — Business Requirements Document"
